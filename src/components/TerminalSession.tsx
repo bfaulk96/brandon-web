@@ -1,5 +1,15 @@
 import { ArrowLeft, ArrowUpRight, Mail, Search } from 'lucide-react';
-import { useEffect, useImperativeHandle, type Ref, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  type Ref,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
+import { grepPhrase } from '../terminal/grep';
 import { experiences, profile } from '../data/profile';
 import type { Panel, Secret, ViewMode } from '../types';
 import { Modal } from './Modal';
@@ -235,14 +245,15 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
   const [input, setInput] = useState('');
   const field = useRef<HTMLInputElement>(null);
   const content = useRef<HTMLDivElement>(null);
+  const scrollPositions = useRef<Partial<Record<ViewMode, number>>>({});
   const history = useRef<string[]>([]);
   const position = useRef(0);
   const draft = useRef('');
   const pendingOutput = useRef(false);
   const cleared = !welcome && view === 'home';
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (active && window.matchMedia('(pointer: fine)').matches) field.current?.focus({ preventScroll: true });
-    if (content.current && !pendingOutput.current) content.current.scrollTop = 0;
+    if (content.current && !pendingOutput.current) content.current.scrollTop = scrollPositions.current[view] ?? 0;
   }, [view, active]);
 
   useEffect(() => {
@@ -253,6 +264,7 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
   }, [entries, view]);
 
   function clear() {
+    scrollPositions.current = {};
     setEntries([]);
     setWelcome(false);
     setInput('');
@@ -264,7 +276,7 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
   function home() {
     setWelcome(true);
     if (view !== 'home') location.hash = 'home';
-    if (content.current) content.current.scrollTop = 0;
+    else if (content.current) content.current.scrollTop = 0;
     field.current?.focus();
   }
 
@@ -292,20 +304,17 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
     position.current = history.current.length;
     setInput('');
     openPanel(null);
+    const query = grepPhrase(command);
+    if (query !== undefined) {
+      window.open(transcriptSearch(query), '_blank', 'noreferrer');
+      return;
+    }
     const lower = command
       .toLowerCase()
       .replace(/^cd\s+(?:~\/|\.\/)?/, 'cd ')
       .replace(/\/$/, '')
       .trim();
     const name = Object.hasOwn(aliases, lower) ? aliases[lower] : lower;
-    if (lower.startsWith('grep ')) {
-      const query = command
-        .slice(5)
-        .trim()
-        .replace(/^(['"])(.*)\1$/, '$2');
-      window.open(transcriptSearch(query), '_blank', 'noreferrer');
-      return;
-    }
     let output: ReactNode;
 
     switch (name) {
@@ -436,6 +445,9 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
       <div
         className="terminal"
         ref={content}
+        onScroll={(event) => {
+          scrollPositions.current[view] = event.currentTarget.scrollTop;
+        }}
         onPointerUp={(event) => {
           if (
             event.pointerType === 'mouse' &&

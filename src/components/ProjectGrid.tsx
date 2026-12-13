@@ -67,23 +67,34 @@ export function CoffeeCorner() {
 
 const github = profile.socials[0].href;
 
+// Terminal tabs unmount their views. Keep successful results for this page visit.
+let cachedRepos: GitHubRepo[] | undefined;
+
 export function ProjectGrid() {
-  const [repos, setRepos] = useState<GitHubRepo[]>([]);
+  const [repos, setRepos] = useState(cachedRepos);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    if (repos) return;
     const controller = new AbortController();
     fetch('https://api.github.com/users/bfaulk96/repos?sort=pushed&per_page=12', { signal: controller.signal })
-      .then((response) => (response.ok ? response.json() : []))
+      .then((response) => {
+        if (!response.ok) throw new Error('GitHub returned ' + response.status);
+        return response.json();
+      })
       .then((data: GitHubRepo[]) => {
+        if (controller.signal.aborted) return;
         const other = data.filter(
           (repo) => !repo.fork && !['brandon-web', 'brandons-coffee-corner', 'ghostrunners'].includes(repo.name),
         );
-        setRepos(other.sort((a, b) => b.stargazers_count - a.stargazers_count).slice(0, 6));
+        cachedRepos = other.sort((a, b) => b.stargazers_count - a.stargazers_count).slice(0, 6);
+        setRepos(cachedRepos);
       })
       .catch(() => {
-        /* Leave the curated list in place when GitHub is unavailable. */
+        if (!controller.signal.aborted) setFailed(true);
       });
     return () => controller.abort();
-  }, []);
+  }, [repos, attempt]);
 
   return (
     <section className="detail">
@@ -97,7 +108,24 @@ export function ProjectGrid() {
           This terminal, built with React, TypeScript and Vite. Try <code>ls -a</code> to see what’s hidden.
         </span>
       </a>
-      {repos.map((repo) => (
+      {failed ? (
+        <p role="status">
+          Couldn’t load more repositories from GitHub.{' '}
+          <button
+            className="link"
+            onClick={() => {
+              setFailed(false);
+              setAttempt((value) => value + 1);
+            }}>
+            Retry
+          </button>
+        </p>
+      ) : !repos ? (
+        <p role="status">Loading GitHub repositories…</p>
+      ) : (
+        repos.length === 0 && <p>No other recent public repositories.</p>
+      )}
+      {repos?.map((repo) => (
         <a className="repo" key={repo.name} href={repo.html_url} target="_blank" rel="noreferrer">
           <strong>
             {repo.name} <ArrowUpRight size={16} />

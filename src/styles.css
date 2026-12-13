@@ -289,6 +289,9 @@ dialog {
   border-radius: 0;
   border: none;
 }
+.desktop:has(.window.expanded:not([hidden])) > :is(.top-bar, .desktop-footer) {
+  visibility: hidden;
+}
 .title-bar,
 .tab-bar,
 .tabs,
@@ -545,12 +548,14 @@ input {
 }
 .placeholder:before {
   content: '';
+  visibility: hidden;
   width: 2px;
   height: 1.25em;
   background: white;
   margin-right: 1ch;
 }
-.field:focus-within .placeholder:before {
+.field input:focus + .placeholder:before {
+  visibility: visible;
   animation: blink 1.2s step-end infinite;
 }
 @keyframes blink {
