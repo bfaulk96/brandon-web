@@ -96,7 +96,7 @@ export function GhostRun() {
               <span>
                 Check out the Ghostrunners podcast <ArrowUpRight size={15} aria-hidden="true" />
               </span>
-              <small>(has nothing to do with ghosts)</small>
+              <small>(not my podcast, not about ghosts)</small>
             </a>
           )}
         </div>
