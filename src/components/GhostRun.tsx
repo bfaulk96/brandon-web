@@ -1,3 +1,4 @@
+import { ArrowUpRight, RotateCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { GhostRunner } from './GhostRunner';
 import { advance, jump, newRun, runner, type Run } from '../game/ghostRun';
@@ -50,18 +51,7 @@ export function GhostRun() {
         </span>
         <span>Jumps {2 - (run?.jumps ?? 0)}/2</span>
       </div>
-      <button
-        className="trail"
-        type="button"
-        data-initial-focus
-        aria-label={running ? 'Jump' : run ? 'Run again' : 'Start run'}
-        onClick={play}
-        onKeyDown={(event) => {
-          if (event.key === ' ' || event.key === 'ArrowUp' || event.key === 'Enter') {
-            event.preventDefault();
-            if (!event.repeat) play();
-          }
-        }}>
+      <div className="trail">
         <span
           className="runner"
           style={{
@@ -82,8 +72,35 @@ export function GhostRun() {
             </span>
           )),
         )}
-        {!running && <strong>{run ? 'Run again' : 'Start run'}</strong>}
-      </button>
+        <div className={run?.over ? 'run-menu' : 'run-control'}>
+          {run?.over && <h3>Game over</h3>}
+          <button
+            type="button"
+            data-initial-focus
+            aria-label={running ? 'Jump' : undefined}
+            onClick={play}
+            onKeyDown={(event) => {
+              if (event.key === ' ' || event.key === 'ArrowUp' || event.key === 'Enter') {
+                event.preventDefault();
+                if (!event.repeat) play();
+              }
+            }}>
+            {run?.over && <RotateCcw size={18} aria-hidden="true" />}
+            {!running && <span>{run ? 'Run again' : 'Start run'}</span>}
+          </button>
+          {run?.over && (
+            <a
+              href="https://podcasts.apple.com/us/podcast/ghostrunners/id1463229926"
+              target="_blank"
+              rel="noopener noreferrer">
+              <span>
+                Check out the Ghostrunners podcast <ArrowUpRight size={15} aria-hidden="true" />
+              </span>
+              <small>(has nothing to do with ghosts)</small>
+            </a>
+          )}
+        </div>
+      </div>
     </>
   );
 }

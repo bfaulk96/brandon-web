@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { GitHubIcon, LinkedInIcon } from './components/BrandIcons';
 import { GhostRun } from './components/GhostRun';
 import { Modal } from './components/Modal';
-import { Mug } from './components/PixelArt';
+import { Cat, Mug, type CatMood } from './components/PixelArt';
 import { ThemeSwitcher, themes, type Theme } from './components/ThemeSwitcher';
 import { Sound } from './components/Sound';
 import { TerminalWindow } from './components/TerminalWindow';
@@ -54,7 +54,8 @@ export default function App() {
   const [panel, setPanel] = useState<Panel | null>(null);
   const [minimized, setMinimized] = useState(false);
   const [theme, setTheme] = useState(savedTheme);
-  const [showCat, setShowCat] = useState(false);
+  const [cat, setCat] = useState<CatMood | null>(null);
+  const [soundOn, setSoundOn] = useState(false);
   const [found, setFound] = useState(() => {
     try {
       return secrets.filter(({ command }) => localStorage.getItem('secret:' + command)).map(({ command }) => command);
@@ -63,7 +64,14 @@ export default function App() {
     }
   });
 
+  useEffect(() => {
+    if (!cat || cat === 'sleeping') return;
+    const timer = window.setTimeout(() => setCat('sleeping'), 4200);
+    return () => window.clearTimeout(timer);
+  }, [cat, theme]);
+
   function chooseTheme(drink: Theme) {
+    if (cat && drink !== theme) setCat('surprised');
     setTheme(drink);
     try {
       localStorage.setItem(themeKey, drink);
@@ -81,7 +89,7 @@ export default function App() {
     }
     if (command === 'cat') {
       setPanel(null);
-      setShowCat((visible) => !visible);
+      setCat((current) => (current ? null : 'sleeping'));
     } else setPanel(command);
   }
 
@@ -113,7 +121,7 @@ export default function App() {
       </header>
       <main>
         <TerminalWindow
-          showCat={showCat}
+          cat={cat && <Cat mood={cat} soundOn={soundOn} onPet={() => setCat('happy')} />}
           minimized={minimized}
           setMinimized={setMinimized}
           discover={discover}
@@ -124,7 +132,7 @@ export default function App() {
       <footer className="desktop-footer">
         <LocalTime />
         <div className="footer-actions">
-          <Sound />
+          <Sound playing={soundOn} onChange={setSoundOn} />
           {found.includes('coffee') && <ThemeSwitcher theme={theme} onChange={chooseTheme} />}
           <button type="button" aria-label="Command palette" onClick={() => setPanel('help')}>
             <SquareTerminal size={17} />

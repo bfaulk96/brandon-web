@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import meow from '../assets/meow.mp3';
 
 export function Mug() {
   return (
@@ -17,17 +18,34 @@ export function Mug() {
   );
 }
 
-export function Cat() {
-  const [awake, setAwake] = useState(false);
+export type CatMood = 'sleeping' | 'surprised' | 'happy';
+
+export function Cat({ mood, soundOn, onPet }: { mood: CatMood; soundOn: boolean; onPet: () => void }) {
+  const audio = useRef<HTMLAudioElement>(null);
+  const awake = mood !== 'sleeping';
   useEffect(() => {
-    if (!awake) return;
-    const timer = window.setTimeout(() => setAwake(false), 4200);
-    return () => window.clearTimeout(timer);
-  }, [awake]);
+    if (!soundOn) return;
+    const sound = new Audio(meow);
+    audio.current = sound;
+    return () => {
+      sound.pause();
+      audio.current = null;
+    };
+  }, [soundOn]);
+  function pet() {
+    onPet();
+    if (!soundOn || !audio.current) return;
+    audio.current.currentTime = 0;
+    void audio.current.play().catch(() => {
+      // The visual reaction still works if the browser blocks audio.
+    });
+  }
   return (
-    <button type="button" className="cat" aria-label="Pet the cat" onClick={() => setAwake(true)}>
+    <button type="button" className="cat" data-mood={mood} aria-label="Pet the cat" onClick={pet}>
       <svg aria-hidden="true" viewBox="0 0 62 42" shapeRendering="crispEdges">
-        {awake ? (
+        {mood === 'surprised' ? (
+          <path fill="#ffe399" d="M15 2h4v6h-1v3h-2V8h-1zM16 13h2v2h-2z" />
+        ) : awake ? (
           <path className="heart" fill="#ff839e" d="M15 5h4v2h2V5h4v2h2v4h-2v2h-2v2h-2v2h-2v-2h-2v-2h-2v-2h-2V7h2z" />
         ) : (
           <g fill="#b6abdc" className="sleep">

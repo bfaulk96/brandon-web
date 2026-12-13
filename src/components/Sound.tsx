@@ -1,5 +1,5 @@
 import { Volume2, VolumeX } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
 // A quiet four-chord loop, synthesized locally and only after a click.
 const chords = [
@@ -10,9 +10,8 @@ const chords = [
 ];
 const pattern = [0, 1, 2, 1, 3, 2, 1, 2];
 
-export function Sound() {
+export function Sound({ playing, onChange }: { playing: boolean; onChange: (playing: boolean) => void }) {
   const audio = useRef<AudioContext | null>(null);
-  const [playing, setPlaying] = useState(false);
   useEffect(() => {
     const context = audio.current;
     if (!playing || !context) return;
@@ -49,7 +48,7 @@ export function Sound() {
       aria-label={label}
       onClick={() => {
         if (!playing) audio.current = new AudioContext();
-        setPlaying(!playing);
+        onChange(!playing);
       }}>
       {playing ? <Volume2 /> : <VolumeX />}
     </button>

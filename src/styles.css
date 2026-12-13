@@ -337,7 +337,7 @@ dialog {
 }
 .title-bar button:hover,
 .menu > button[aria-expanded='true'],
-.tab-bar button:hover:not([aria-pressed='true']) {
+.tab-bar button:hover:not(.cat, [aria-pressed='true']) {
   background: #ffffff13;
 }
 .dropdown {
@@ -635,6 +635,17 @@ h2 {
   transform-origin: bottom;
   animation: breathe 3.8s ease-in-out infinite;
 }
+.cat[data-mood='surprised'] .cat-body {
+  animation: startle 340ms ease-out;
+}
+@keyframes startle {
+  35% {
+    transform: translateY(-4px);
+  }
+  75% {
+    transform: scaleY(0.93);
+  }
+}
 .sleep,
 .steam,
 .heart {
@@ -840,6 +851,11 @@ button.secret:hover {
   filter: hue-rotate(-40deg);
 }
 .trail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 176px;
   width: 100%;
   aspect-ratio: 2.4;
   container-type: inline-size;
@@ -884,14 +900,96 @@ button.secret:hover {
 dialog:has(.trail) {
   width: min(740px, 95vw);
 }
-.trail strong {
-  z-index: 1;
-  padding: 0 4cqw;
-  border-radius: 6px;
-  background: #080821a8;
+.run-control button {
+  position: absolute;
+  inset: 0;
+  width: 100%;
   font:
     400 9cqw 'Jersey 10',
     monospace;
+}
+.run-control button:focus-visible {
+  outline-offset: -2px;
+}
+.run-control button span {
+  padding: 0 4cqw;
+  border-radius: 6px;
+  background: #080821a8;
+}
+.run-menu {
+  z-index: 1;
+  display: grid;
+  gap: clamp(6px, 1.6cqw, 11px);
+  width: min(94%, 348px);
+  text-align: center;
+  padding: clamp(8px, 2.4cqw, 16px);
+  color: #fff6ec;
+  background: #14152e;
+  border: 2px solid #a59cd3;
+  border-radius: 8px;
+  box-shadow:
+    0 4px #090822,
+    0 0 0 100vmax #05061c66;
+}
+.run-menu h3 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font:
+    400 clamp(30px, 7cqw, 46px)/1 'Jersey 10',
+    monospace;
+}
+.run-menu h3::before,
+.run-menu h3::after {
+  content: '';
+  flex: 1;
+  border-top: 2px solid #504c76;
+}
+.run-menu button {
+  gap: 9px;
+  min-height: 42px;
+  border-radius: 4px;
+  background: #ffc18a;
+  box-shadow: 0 3px #bf6843;
+  color: #28152b;
+  font:
+    400 clamp(25px, 5cqw, 32px)/1 'Jersey 10',
+    monospace;
+}
+.run-menu button:hover {
+  background: #ffd3a8;
+}
+.run-menu button:focus-visible {
+  outline-color: #fff6ec;
+  outline-offset: 3px;
+}
+.run-menu button:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px #bf6843;
+}
+.run-menu a {
+  display: grid;
+  align-content: center;
+  min-height: 46px;
+  border-radius: 4px;
+  color: #f3edff;
+  font-size: clamp(11px, 4.15cqw, 14px);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.run-menu a small {
+  color: #c5bfd9;
+  font-size: max(11px, 0.86em);
+  font-weight: 400;
+}
+.run-menu a:hover {
+  background: #292947;
+  text-decoration: none;
+}
+@container (max-width: 270px) {
+  .run-menu a svg {
+    display: none;
+  }
 }
 
 @media (max-width: 850px) {

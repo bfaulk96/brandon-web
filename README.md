@@ -36,3 +36,7 @@ bun run build
 ```
 
 `bun run check` runs lint, formatting checks, and the production build.
+
+## Audio credit
+
+[Meow](https://commons.wikimedia.org/wiki/File:Meow.ogg) by Dan Crosby was converted to MP3 for the desktop cat. The recording is licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
