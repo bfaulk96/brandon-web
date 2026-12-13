@@ -6,6 +6,8 @@ Personal portfolio site for Brandon Faulkner. The current version is a React/Vit
 
 Type `help` for inline shortcuts or press ⌘K / Ctrl+K to search commands. Use ↑ and ↓ to select a result, Enter to run it, or Escape to return to your draft. At the prompt, Tab completes a command, ↑ and ↓ recall earlier input, and `!!` repeats the last command. Each terminal tab keeps its own command history, draft input and current page.
 
+Use `newtab` to open a terminal tab and `exit` to close the active one. Closing the last tab returns you to the desktop. On macOS, ⌘N and ⌘W also work when the browser passes them to the site. Some browsers reserve these shortcuts for opening a browser window or closing the browser tab.
+
 Use `open .` to browse files, `git log` for career history, `neofetch` for a profile summary, and `copy email` for the contact address. Try `secrets` for hints or `ls -a` to list commands. The theme starts on Water. Theme choices, discoveries and Ghost Run records are stored in the visitor’s browser.
 
 On larger screens, drag the title bar, resize from an edge or corner, or double-click the title bar to maximize and restore. Select **View → Reset window** to recenter the terminal.

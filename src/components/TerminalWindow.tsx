@@ -1,5 +1,5 @@
 import { Copy, Minus, Plus, Square, Terminal, X } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { profile } from '../data/profile';
 import { views, type ViewMode, type Panel, type Secret } from '../types';
 import { TerminalSession, type SessionControls } from './TerminalSession';
@@ -42,9 +42,35 @@ export function TerminalWindow({ cat, runner, panel, openPanel, discover, minimi
   const frame = useWindowFrame(expanded);
   const session = useRef<SessionControls>(null);
   const nextId = useRef(1);
+  const closed = useRef(false);
   const tabStrip = useRef<HTMLDivElement>(null);
   const view = tabs.find((tab) => tab.id === active)!.view;
   const hidden = minimized && panel !== 'help';
+
+  const shortcuts = useEffectEvent((event: KeyboardEvent) => {
+    if (event.defaultPrevented || event.isComposing || (panel && panel !== 'help')) return;
+    const key = event.key.toLowerCase();
+    // Browser-reserved shortcuts may never reach the page.
+    if (event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey && (key === 'n' || key === 'w')) {
+      if (!event.cancelable || (key === 'w' && hidden)) return;
+      event.preventDefault();
+      if (event.repeat) return;
+      openPanel(null);
+      if (key === 'n') newTab();
+      else closeTab(active);
+    } else if ((event.metaKey || event.ctrlKey) && key === 'k') {
+      event.preventDefault();
+      openPanel(panel === 'help' ? null : 'help');
+    } else if (event.key === 'Escape' && !panel) {
+      if (minimized) setMinimized(false);
+      else if (view !== 'home') location.hash = 'home';
+    }
+  });
+
+  useEffect(() => {
+    window.addEventListener('keydown', shortcuts);
+    return () => window.removeEventListener('keydown', shortcuts);
+  }, []);
 
   useEffect(() => {
     function navigate() {
@@ -53,29 +79,16 @@ export function TerminalWindow({ cat, runner, panel, openPanel, discover, minimi
       setMinimized(false);
       openPanel(null);
     }
-    function shortcuts(event: KeyboardEvent) {
-      if (event.defaultPrevented || (panel && panel !== 'help')) return;
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        openPanel(panel === 'help' ? null : 'help');
-      } else if (event.key === 'Escape' && !panel) {
-        if (minimized) setMinimized(false);
-        else if (view !== 'home') location.hash = 'home';
-      }
-    }
     window.addEventListener('hashchange', navigate);
-    window.addEventListener('keydown', shortcuts);
-    return () => {
-      window.removeEventListener('hashchange', navigate);
-      window.removeEventListener('keydown', shortcuts);
-    };
-  }, [active, minimized, openPanel, panel, view, setMinimized]);
+    return () => window.removeEventListener('hashchange', navigate);
+  }, [active, openPanel, setMinimized]);
 
   useEffect(() => {
     if (panel === 'help') setMinimized(false);
   }, [panel, setMinimized]);
 
   useEffect(() => {
+    if (!hidden) closed.current = false;
     tabStrip.current
       ?.querySelector('[aria-pressed=true]')
       ?.parentElement?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -87,12 +100,16 @@ export function TerminalWindow({ cat, runner, panel, openPanel, discover, minimi
   }
 
   function newTab() {
+    setMinimized(false);
+    // Closing the last tab already prepared a fresh session for Restore.
+    if (closed.current) return;
     const tab = { id: nextId.current++, view: 'home' as const };
-    setTabs([...tabs, tab]);
+    setTabs((current) => [...current, tab]);
     select(tab);
   }
 
   function closeWindow() {
+    closed.current = true;
     const tab = { id: nextId.current++, view: 'home' as const };
     setTabs([tab]);
     select(tab);
@@ -244,6 +261,8 @@ export function TerminalWindow({ cat, runner, panel, openPanel, discover, minimi
             ref={tab.id === active ? session : null}
             view={tab.view}
             active={!hidden && tab.id === active}
+            newTab={newTab}
+            closeTab={() => closeTab(tab.id)}
             discover={discover}
             panel={panel}
             openPanel={openPanel}
