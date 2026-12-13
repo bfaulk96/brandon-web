@@ -6,6 +6,11 @@ export function WindowMenu({ menus }: { menus: Record<string, MenuItem[]> }) {
   const [open, setOpen] = useState<string | null>(null);
   const menu = useRef<HTMLElement>(null);
 
+  function closeMenu() {
+    menu.current?.querySelector<HTMLButtonElement>('[aria-expanded=true]')?.focus();
+    setOpen(null);
+  }
+
   useEffect(() => {
     if (!open) return;
     function dismiss(event: Event) {
@@ -27,8 +32,7 @@ export function WindowMenu({ menus }: { menus: Record<string, MenuItem[]> }) {
       onKeyDown={(event) => {
         if (event.key === 'Escape' && open) {
           event.stopPropagation();
-          menu.current?.querySelector<HTMLButtonElement>('[aria-expanded=true]')?.focus();
-          setOpen(null);
+          closeMenu();
         }
       }}>
       {Object.entries(menus).map(([name, items]) => (
@@ -43,7 +47,7 @@ export function WindowMenu({ menus }: { menus: Record<string, MenuItem[]> }) {
                   type="button"
                   key={label}
                   onClick={() => {
-                    setOpen(null);
+                    closeMenu();
                     action();
                   }}>
                   {label}

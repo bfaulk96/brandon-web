@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 
 type ModalProps = {
   title: string;
@@ -9,7 +9,8 @@ type ModalProps = {
 
 export function Modal({ title, children, onClose }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  // Close before React removes the dialog so the browser can restore its opener.
+  useLayoutEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
     dialog.querySelector<HTMLElement>('[data-initial-focus]')?.focus();
@@ -22,7 +23,10 @@ export function Modal({ title, children, onClose }: ModalProps) {
       aria-labelledby="modal-title"
       onCancel={onClose}
       onPointerDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) {
+          event.preventDefault();
+          onClose();
+        }
       }}>
       <div className="modal-body">
         <header>
