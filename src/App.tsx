@@ -51,6 +51,7 @@ function LocalTime() {
 export default function App() {
   const session = useRef<SessionControls>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
+  const paletteOpen = panel === 'palette';
   const [minimized, setMinimized] = useState(false);
   const [theme, setTheme] = useState(savedTheme);
   const [best, setBest] = useState(savedBest);
@@ -145,9 +146,9 @@ export default function App() {
           <button
             type="button"
             aria-label="Command palette"
-            aria-expanded={panel === 'help'}
-            aria-controls={panel === 'help' ? 'command-palette' : undefined}
-            onClick={() => setPanel(panel === 'help' ? null : 'help')}>
+            aria-expanded={paletteOpen}
+            aria-controls={paletteOpen ? 'command-palette' : undefined}
+            onClick={() => setPanel(paletteOpen ? null : 'palette')}>
             <SquareTerminal size={17} />
             <span>Command palette</span>
             <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>

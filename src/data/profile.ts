@@ -83,3 +83,8 @@ export const coffeeCorner = {
   href: 'https://brandons-coffee-corner.com/',
   stack: ['React', 'TypeScript', 'Python', 'FFmpeg', 'MongoDB'],
 };
+
+export const terminalProject = {
+  name: 'Terminal portfolio',
+  stack: ['React', 'TypeScript', 'SVG', 'Vite'],
+};

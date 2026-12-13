@@ -33,7 +33,7 @@ type SessionProps = {
   view: ViewMode;
   active: boolean;
   discover: (secret: Secret) => void;
-  panel: Panel | null;
+  paletteOpen: boolean;
   openPanel: (panel: Panel | null) => void;
 };
 
@@ -51,7 +51,7 @@ function Prompt({ children, view = 'home' }: { children?: ReactNode; view?: View
 
 type Entry = { view: ViewMode; command: string; output: ReactNode };
 
-export function TerminalSession({ ref, view, active, discover, panel, openPanel }: SessionProps) {
+export function TerminalSession({ ref, view, active, discover, paletteOpen, openPanel }: SessionProps) {
   const [welcome, setWelcome] = useState(true);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [input, setInput] = useState('');
@@ -68,7 +68,7 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
     if (matchMedia('(pointer: fine)').matches) field.current?.focus({ preventScroll: true });
   }
   const focusOnActivation = useEffectEvent(() => {
-    if (panel !== 'help') focusPrompt();
+    if (!paletteOpen) focusPrompt();
   });
   useLayoutEffect(() => {
     if (active) focusOnActivation();
@@ -138,7 +138,7 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
 
     switch (name) {
       case 'help':
-        output = <Help run={run} palette={() => openPanel('help')} />;
+        output = <Help run={run} palette={() => openPanel('palette')} />;
         break;
       case 'git log':
         output = <CareerLog />;
@@ -354,7 +354,7 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
               ))}
           </div>
         </div>
-        {panel === 'help' && (
+        {paletteOpen && (
           <CommandMenu
             run={(name) => {
               focusPrompt();

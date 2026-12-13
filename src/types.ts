@@ -8,4 +8,4 @@ export const secrets = [
 ] as const;
 
 export type Secret = (typeof secrets)[number]['command'];
-export type Panel = 'help' | 'secrets' | 'coffee' | 'ghost';
+export type Panel = 'palette' | 'secrets' | 'coffee' | 'ghost';

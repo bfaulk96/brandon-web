@@ -3,7 +3,7 @@ import { useRepositories } from './useRepositories';
 import { transcriptSearch } from '../terminal/grep';
 import coffeeCover from '../assets/coffee-corner.webp';
 import terminalCover from '../assets/portfolio.webp';
-import { coffeeCorner, profile } from '../data/profile';
+import { coffeeCorner, profile, terminalProject } from '../data/profile';
 
 export function FeaturedProject() {
   return (
@@ -53,7 +53,7 @@ const { github } = profile.socials;
 export function TerminalProject() {
   return (
     <article className="detail">
-      <h2>Terminal portfolio</h2>
+      <h2>{terminalProject.name}</h2>
       <img
         className="case-cover"
         src={terminalCover}
@@ -81,7 +81,7 @@ export function TerminalProject() {
         Ghost Run draws the mascot with moving SVG limbs. A separate collision box lets players time a jump without
         worrying about which foot happens to be in front.
       </p>
-      <div className="stack">React · TypeScript · SVG · Vite</div>
+      <div className="stack">{terminalProject.stack.join(' · ')}</div>
       <a href="#projects">
         All projects <ArrowRight size={16} />
       </a>
@@ -106,10 +106,10 @@ export function ProjectGrid() {
         <a href="#terminal">
           <img src={terminalCover} alt="" />
           <strong>
-            Terminal portfolio <ArrowRight size={16} />
+            {terminalProject.name} <ArrowRight size={16} />
           </strong>
           <span>A desktop you can explore with a mouse or a shell prompt.</span>
-          <small>React · TypeScript · SVG</small>
+          <small>{terminalProject.stack.join(' · ')}</small>
         </a>
       </div>
       <h3>More on GitHub</h3>

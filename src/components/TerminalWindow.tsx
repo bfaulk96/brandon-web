@@ -29,17 +29,13 @@ export function TerminalWindow({ session, cat, runner, panel, openPanel, discove
   const [expanded, setExpanded] = useState(false);
   const wide = useMediaQuery('(min-width: 1150px) and (min-aspect-ratio: 3/2)');
   const onHill = wide && !expanded;
-  const pets = (
-    <>
-      {cat}
-      {runner && <DesktopRunner cat={!!cat} onHill={onHill} />}
-    </>
-  );
+  const [tabBar, setTabBar] = useState<HTMLDivElement | null>(null);
   const frame = useWindowFrame(expanded);
   const nextId = useRef(1);
   const tabStrip = useRef<HTMLDivElement>(null);
   const view = tabs.find((tab) => tab.id === active)!.view;
-  const hidden = minimized && panel !== 'help';
+  const paletteOpen = panel === 'palette';
+  const hidden = minimized && !paletteOpen;
 
   useEffect(() => {
     function navigate() {
@@ -49,10 +45,10 @@ export function TerminalWindow({ session, cat, runner, panel, openPanel, discove
       openPanel(null);
     }
     function shortcuts(event: KeyboardEvent) {
-      if (event.defaultPrevented || (panel && panel !== 'help')) return;
+      if (event.defaultPrevented || (panel && !paletteOpen)) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        openPanel(panel === 'help' ? null : 'help');
+        openPanel(paletteOpen ? null : 'palette');
       } else if (event.key === 'Escape' && !panel) {
         if (minimized) setMinimized(false);
         else if (view !== 'home') location.hash = 'home';
@@ -64,11 +60,11 @@ export function TerminalWindow({ session, cat, runner, panel, openPanel, discove
       window.removeEventListener('hashchange', navigate);
       window.removeEventListener('keydown', shortcuts);
     };
-  }, [active, minimized, openPanel, panel, view, setMinimized]);
+  }, [active, minimized, openPanel, panel, paletteOpen, view, setMinimized]);
 
   useEffect(() => {
-    if (panel === 'help') setMinimized(false);
-  }, [panel, setMinimized]);
+    if (paletteOpen) setMinimized(false);
+  }, [paletteOpen, setMinimized]);
 
   useEffect(() => {
     tabStrip.current
@@ -105,7 +101,8 @@ export function TerminalWindow({ session, cat, runner, panel, openPanel, discove
 
   return (
     <>
-      {onHill && pets}
+      {onHill && cat}
+      {runner && <DesktopRunner cat={!!cat} onHill={onHill} tabBar={tabBar} />}
       {hidden && (
         <section className="identity">
           <img src={profile.profileImage} alt="" />
@@ -184,7 +181,7 @@ export function TerminalWindow({ session, cat, runner, panel, openPanel, discove
                 ],
               ],
               Help: [
-                ['Command palette', () => openPanel('help')],
+                ['Command palette', () => openPanel('palette')],
                 ['Hidden commands', () => openPanel('secrets')],
               ],
             }}
@@ -205,7 +202,7 @@ export function TerminalWindow({ session, cat, runner, panel, openPanel, discove
             </button>
           </div>
         </header>
-        <div className="tab-bar">
+        <div className="tab-bar" ref={setTabBar}>
           <div className="tabs" ref={tabStrip}>
             {tabs.map((tab) => (
               <div className="tab" key={tab.id}>
@@ -222,7 +219,7 @@ export function TerminalWindow({ session, cat, runner, panel, openPanel, discove
           <button title="New tab" aria-label="New tab" onClick={newTab}>
             <Plus size={17} />
           </button>
-          {!onHill && pets}
+          {!onHill && cat}
         </div>
         {frame.enabled &&
           edges.map((edge) => (
@@ -240,7 +237,7 @@ export function TerminalWindow({ session, cat, runner, panel, openPanel, discove
             view={tab.view}
             active={!hidden && tab.id === active}
             discover={discover}
-            panel={panel}
+            paletteOpen={paletteOpen}
             openPanel={openPanel}
           />
         ))}
