@@ -1,115 +1,93 @@
-import { ExternalLink, GitFork, Star } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { featuredProjects, type Project } from '../data/profile';
+import { ArrowRight, ArrowUpRight, GitFork, Star } from 'lucide-react';
+import { useRepositories } from './useRepositories';
+import { transcriptSearch } from '../terminal/grep';
+import { coffeeCorner, profile } from '../data/profile';
 
-type GitHubRepo = {
-  name: string;
-  description: string | null;
-  html_url: string;
-  language: string | null;
-  stargazers_count: number;
-  forks_count: number;
-  archived: boolean;
-  fork: boolean;
-  pushed_at: string;
-};
-
-const githubApi = 'https://api.github.com/users/bfaulk96/repos?sort=pushed&per_page=8';
-
-function repoToProject(repo: GitHubRepo): Project & { stars: number; forks: number } {
-  return {
-    name: repo.name,
-    description: repo.description ?? 'Public GitHub repository from Brandon Faulkner.',
-    href: repo.html_url,
-    stack: [repo.language ?? 'Code'],
-    status: repo.archived ? 'Archived' : 'Recently updated',
-    stars: repo.stargazers_count,
-    forks: repo.forks_count,
-  };
+export function FeaturedProject() {
+  return (
+    <a className="featured" href="#coffee-corner">
+      <span>
+        <strong>
+          {coffeeCorner.name} <ArrowRight size={17} />
+        </strong>
+        <span>{coffeeCorner.description}</span>
+      </span>
+    </a>
+  );
 }
 
-export function ProjectGrid() {
-  const [projects, setProjects] = useState<(Project & { stars?: number; forks?: number })[]>(featuredProjects);
-  const [source, setSource] = useState('Curated');
-
-  useEffect(() => {
-    let cancelled = false;
-
-    fetch(githubApi)
-      .then((response) => {
-        if (!response.ok) throw new Error('GitHub request failed');
-        return response.json() as Promise<GitHubRepo[]>;
-      })
-      .then((repos) => {
-        if (cancelled) return;
-        const publicRepos = repos
-          .filter((repo) => !repo.fork)
-          .filter((repo) => repo.name !== 'brandon-web')
-          .sort((a, b) => {
-            if (a.stargazers_count === b.stargazers_count) {
-              return Date.parse(b.pushed_at) - Date.parse(a.pushed_at);
-            }
-            return b.stargazers_count - a.stargazers_count;
-          })
-          .slice(0, 6)
-          .map(repoToProject);
-
-        if (publicRepos.length > 0) {
-          const [brandonWeb, allRepos] = featuredProjects;
-          setProjects([brandonWeb, ...publicRepos, allRepos]);
-          setSource('GitHub');
-        }
-      })
-      .catch(() => {
-        setSource('Fallback');
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
+export function CoffeeCorner() {
   return (
-    <section className="project-panel" aria-labelledby="project-heading">
-      <div className="section-kicker">projects · {source}</div>
-      <h2 id="project-heading">Selected build surfaces</h2>
-      <div className="project-grid">
-        {projects.map((project) => (
-          <article className="project-card" key={project.name}>
-            <div>
-              <div className="project-card-header">
-                <h3>{project.name}</h3>
-                <a href={project.href} target="_blank" rel="noreferrer" aria-label={`Open ${project.name}`}>
-                  <ExternalLink size={17} />
-                </a>
-              </div>
-              <p>{project.description}</p>
-            </div>
-            <footer>
-              <div className="tag-row">
-                {project.stack.slice(0, 4).map((tag) => (
-                  <span className="tag" key={tag}>
-                    {tag}
-                  </span>
-                ))}
-              </div>
-              <div className="project-meta">
-                <span>{project.status}</span>
-                {project.stars !== undefined ? (
-                  <span className="repo-stat">
-                    <Star size={14} /> {project.stars}
-                  </span>
-                ) : null}
-                {project.forks !== undefined ? (
-                  <span className="repo-stat">
-                    <GitFork size={14} /> {project.forks}
-                  </span>
-                ) : null}
-              </div>
-            </footer>
-          </article>
-        ))}
+    <article className="detail">
+      <div className="page-heading">
+        <h2>{coffeeCorner.name}</h2>
       </div>
+      <p>{coffeeCorner.overview}</p>
+      <div className="project-actions">
+        <a className="action" href={coffeeCorner.href} target="_blank" rel="noreferrer">
+          Visit {coffeeCorner.shortName} <ArrowUpRight size={17} />
+        </a>
+        <a href={transcriptSearch('coffee')} target="_blank" rel="noreferrer">
+          <code>grep coffee</code> <ArrowUpRight size={16} />
+        </a>
+      </div>
+      <p className="tip">
+        Try <code>grep</code> with any phrase below to search the live library.
+      </p>
+      <h3>How it works</h3>
+      <p>{coffeeCorner.pipeline}</p>
+      <div className="stack">{coffeeCorner.stack.join(' · ')}</div>
+      <a href="#projects">
+        All projects <ArrowRight size={16} />
+      </a>
+    </article>
+  );
+}
+
+const { github } = profile.socials;
+
+export function ProjectGrid() {
+  const { repos, failed, retry } = useRepositories();
+  return (
+    <section className="detail">
+      <h2>Projects</h2>
+      <FeaturedProject />
+      <a className="repo" href={github.href + '/' + profile.repository} target="_blank" rel="noreferrer">
+        <strong>
+          {profile.repository} <ArrowUpRight size={16} />
+        </strong>
+        <span>
+          This terminal, built with React, TypeScript and Vite. Try <code>ls -a</code> to see what’s hidden.
+        </span>
+      </a>
+      {failed ? (
+        <p role="status">
+          Couldn’t load more repositories from GitHub.{' '}
+          <button className="link" onClick={retry}>
+            Retry
+          </button>
+        </p>
+      ) : !repos ? (
+        <p role="status">Loading GitHub repositories…</p>
+      ) : (
+        repos.length === 0 && <p>No other recent public repositories.</p>
+      )}
+      {repos?.map((repo) => (
+        <a className="repo" key={repo.name} href={repo.html_url} target="_blank" rel="noreferrer">
+          <strong>
+            {repo.name} <ArrowUpRight size={16} />
+          </strong>
+          {repo.description && <span>{repo.description}</span>}
+          <small>
+            {repo.language} <Star size={13} />
+            {repo.stargazers_count} <GitFork size={13} />
+            {repo.forks_count}
+          </small>
+        </a>
+      ))}
+      <a href={github.href + '?tab=repositories'} target="_blank" rel="noreferrer">
+        All GitHub repositories <ArrowUpRight size={16} />
+      </a>
     </section>
   );
 }

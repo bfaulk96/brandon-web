@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 
 type ModalProps = {
   title: string;
@@ -8,22 +8,37 @@ type ModalProps = {
 };
 
 export function Modal({ title, children, onClose }: ModalProps) {
+  const ref = useRef<HTMLDialogElement>(null);
+  // Close before React removes the dialog so the browser can restore its opener.
+  useLayoutEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    dialog.querySelector<HTMLElement>('[data-initial-focus]')?.focus();
+    return () => dialog.close();
+  }, []);
+
   return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
-      <section
-        aria-labelledby="modal-title"
-        aria-modal="true"
-        className="modal"
-        role="dialog"
-        onMouseDown={(event) => event.stopPropagation()}>
-        <header className="modal-header">
+    <dialog
+      ref={ref}
+      aria-labelledby="modal-title"
+      onCancel={onClose}
+      onPointerDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom) {
+          event.preventDefault();
+          onClose();
+        }
+      }}>
+      <div className="modal-body">
+        <header>
           <h2 id="modal-title">{title}</h2>
-          <button className="icon-button" type="button" onClick={onClose} aria-label="Close dialog">
-            <X size={18} />
+          <button type="button" onClick={onClose} aria-label="Close dialog">
+            <X size={20} />
           </button>
         </header>
-        <div className="modal-body">{children}</div>
-      </section>
-    </div>
+        {children}
+      </div>
+    </dialog>
   );
 }

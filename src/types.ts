@@ -1,7 +1,10 @@
-export type ViewMode = 'home' | 'resume' | 'projects';
+export const views = ['home', 'experience', 'projects', 'coffee-corner', 'contact'] as const;
+export type ViewMode = (typeof views)[number];
+export const secrets = [
+  { command: 'cat', hint: 'Someone is sleeping on the job.', name: 'Cat nap' },
+  { command: 'coffee', hint: 'Order a drink at the prompt.', name: 'Coffee shop' },
+  { command: 'ghost', hint: 'What’s running in Ghostrunners?', name: 'Ghost Run' },
+] as const;
 
-export type TerminalLine =
-  | { kind: 'command'; value: string }
-  | { kind: 'output'; value: string }
-  | { kind: 'links'; value: { label: string; href: string; text: string }[] }
-  | { kind: 'projects' };
+export type Secret = (typeof secrets)[number]['command'];
+export type Panel = 'help' | 'secrets' | 'coffee' | 'ghost';
