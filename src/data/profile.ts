@@ -3,7 +3,7 @@ import resumePdf from '../assets/files/resume.pdf';
 
 export const profile = {
   name: 'Brandon Faulkner',
-  title: 'Software Engineer',
+  title: 'Senior UI Software Engineer',
   company: 'SpecterOps',
   companyUrl: 'https://specterops.io/',
   location: 'Louisville, KY',
