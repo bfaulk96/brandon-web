@@ -1,15 +1,15 @@
-import { Coffee, FileText, Mail, MapPin, SquareTerminal } from 'lucide-react';
+import { FileText, Mail, MapPin, SquareTerminal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { GitHubIcon, LinkedInIcon } from './components/BrandIcons';
 import { GhostRun } from './components/GhostRun';
 import { Modal } from './components/Modal';
-import { Cat, Mug } from './components/PixelArt';
+import { Mug } from './components/PixelArt';
+import { ThemeSwitcher, themes, type Theme } from './components/ThemeSwitcher';
 import { Sound } from './components/Sound';
 import { TerminalWindow } from './components/TerminalWindow';
 import { profile } from './data/profile';
 import { type Secret, type Panel } from './types';
 
-const themes = ['Mocha', 'Matcha', 'Chai'] as const;
 const themeKey = 'portfolio:theme';
 
 function savedTheme() {
@@ -54,7 +54,7 @@ export default function App() {
   const [panel, setPanel] = useState<Panel | null>(null);
   const [minimized, setMinimized] = useState(false);
   const [theme, setTheme] = useState(savedTheme);
-  const [awake, setAwake] = useState(false);
+  const [showCat, setShowCat] = useState(false);
   const [found, setFound] = useState(() => {
     try {
       return secrets.filter(({ command }) => localStorage.getItem('secret:' + command)).map(({ command }) => command);
@@ -63,13 +63,7 @@ export default function App() {
     }
   });
 
-  useEffect(() => {
-    if (!awake) return;
-    const timer = window.setTimeout(() => setAwake(false), 4200);
-    return () => window.clearTimeout(timer);
-  }, [awake]);
-
-  function chooseTheme(drink: (typeof themes)[number]) {
+  function chooseTheme(drink: Theme) {
     setTheme(drink);
     try {
       localStorage.setItem(themeKey, drink);
@@ -85,8 +79,10 @@ export default function App() {
     } catch {
       /* Session-only discovery in private browsing. */
     }
-    setAwake(false);
-    setPanel(command);
+    if (command === 'cat') {
+      setPanel(null);
+      setShowCat((visible) => !visible);
+    } else setPanel(command);
   }
 
   return (
@@ -117,6 +113,7 @@ export default function App() {
       </header>
       <main>
         <TerminalWindow
+          showCat={showCat}
           minimized={minimized}
           setMinimized={setMinimized}
           discover={discover}
@@ -126,19 +123,9 @@ export default function App() {
       </main>
       <footer className="desktop-footer">
         <LocalTime />
-        <div>
+        <div className="footer-actions">
           <Sound />
-          {found.includes('coffee') && (
-            <button
-              className="theme-switcher"
-              type="button"
-              aria-label={`Switch theme (currently ${theme})`}
-              aria-haspopup="dialog"
-              title={`Switch theme (currently ${theme})`}
-              onClick={() => setPanel('coffee')}>
-              <Coffee size={17} />
-            </button>
-          )}
+          {found.includes('coffee') && <ThemeSwitcher theme={theme} onChange={chooseTheme} />}
           <button type="button" aria-label="Command palette" onClick={() => setPanel('help')}>
             <SquareTerminal size={17} />
             <span>Command palette</span>
@@ -162,11 +149,6 @@ export default function App() {
               </div>
             ),
           )}
-        </Modal>
-      )}
-      {panel === 'cat' && (
-        <Modal title="Cat nap" onClose={() => setPanel(null)}>
-          <Cat awake={awake} onPet={() => setAwake(true)} />
         </Modal>
       )}
       {panel === 'ghost' && (

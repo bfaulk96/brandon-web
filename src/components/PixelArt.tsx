@@ -1,13 +1,4 @@
-export function Ghost() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 16 16" width="20" shapeRendering="crispEdges">
-      <path fill="#c9b6ff" d="M5 1h6v1h2v2h1v2h1v9h-3v-2h-2v2H6v-2H4v2H1V6h1V4h1V2h2z" />
-      <path fill="#f0eaff" d="M5 1h6v1h1v2h1v8h-3v1H6v-1H3v1H1V6h1V4h1V2h2z" />
-      <path fill="#252032" d="M4 6h2v3H4zm5 0h2v3H9z" />
-      <path fill="#f69ab1" d="M2 9h2v1H2zm9 0h2v1h-2z" />
-    </svg>
-  );
-}
+import { useState, useEffect } from 'react';
 
 export function Mug() {
   return (
@@ -26,9 +17,15 @@ export function Mug() {
   );
 }
 
-export function Cat({ awake, onPet }: { awake: boolean; onPet: () => void }) {
+export function Cat() {
+  const [awake, setAwake] = useState(false);
+  useEffect(() => {
+    if (!awake) return;
+    const timer = window.setTimeout(() => setAwake(false), 4200);
+    return () => window.clearTimeout(timer);
+  }, [awake]);
   return (
-    <button type="button" className="cat" aria-label="Pet the cat" onClick={onPet}>
+    <button type="button" className="cat" aria-label="Pet the cat" onClick={() => setAwake(true)}>
       <svg aria-hidden="true" viewBox="0 0 62 42" shapeRendering="crispEdges">
         {awake ? (
           <path className="heart" fill="#ff839e" d="M15 5h4v2h2V5h4v2h2v4h-2v2h-2v2h-2v2h-2v-2h-2v-2h-2v-2h-2V7h2z" />

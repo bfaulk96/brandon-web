@@ -1,78 +1,88 @@
-import { useEffect, useRef, useState } from 'react';
-import { Ghost } from './PixelArt';
+import { useEffect, useState } from 'react';
+import { GhostRunner } from './GhostRunner';
+import { advance, jump, newRun, runner, type Run } from '../game/ghostRun';
 
-// The course is 100 units wide. Both sprites use the same scale at every viewport size.
+function Bat() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 18" shapeRendering="crispEdges">
+      <path fill="#ff9778" d="M0 1h4v2h3v2h1V0h2v3h4V0h2v5h1V3h3V1h4v12h-4v-2h-2v3h-3v2h-2v2h-2v-2H9v-2H6v-3H4v2H0z" />
+      <path fill="#251633" d="M1 2h2v2h3v2h3V3h1v1h4V3h1v3h3V4h3V2h2v9h-2v-1h-4v3h-3v2h-4v-2H7v-3H3v1H1z" />
+      <path fill="#ff5537" d="M2 5h2v1h2v2H4V7H2zM22 5h-2v1h-2v2h2V7h2z" />
+      <path fill="#fff092" d="M8 8h3v2H8zm5 0h3v2h-3z" />
+      <path fill="#fff" d="M10 12h1v2h-1zm3 0h1v2h-1z" />
+    </svg>
+  );
+}
+
 export function GhostRun() {
-  const player = useRef<HTMLSpanElement>(null);
-  const stump = useRef<HTMLSpanElement>(null);
-  const jump = useRef(false);
-  const [state, setState] = useState<'ready' | 'running' | 'over'>('ready');
-  const [score, setScore] = useState(0);
+  const [run, setRun] = useState<Run | null>(null);
   const [best, setBest] = useState(0);
+  const running = run !== null && !run.over;
 
   useEffect(() => {
-    if (state !== 'running') return;
+    if (!running) return;
     let frame: number;
     let previous = performance.now();
-    let y = 0,
-      speed = 0,
-      x = 100,
-      passed = 0;
     function step(now: number) {
-      const dt = Math.min(0.04, (now - previous) / 1000);
+      const dt = Math.max(0, Math.min(0.04, (now - previous) / 1000));
       previous = now;
-      if (jump.current && y === 0) speed = 67;
-      jump.current = false;
-      speed -= dt * 156;
-      y = Math.max(0, y + dt * speed);
-      x -= dt * Math.min(82, 45 + passed * 2);
-      if (x < -5) {
-        setScore(++passed);
-        x = 90 + Math.random() * 15;
-      }
-      player.current!.style.bottom = y + 'cqw';
-      stump.current!.style.left = x + '%';
-      if (x < 19 && x > 10 && y < 5) {
-        setBest((last) => Math.max(last, passed));
-        setState('over');
-        return;
-      }
+      const random = Math.random();
+      setRun((current) => current && advance(current, dt, random));
       frame = requestAnimationFrame(step);
     }
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [state]);
+  }, [running]);
 
   function play() {
-    if (state === 'running') jump.current = true;
-    else {
-      setScore(0);
-      setState('running');
-    }
+    if (!running) {
+      setBest(Math.max(best, run?.score ?? 0));
+      setRun(newRun());
+    } else setRun((current) => current && jump(current));
   }
 
   return (
     <>
-      <p>Tap the trail or press Space to jump over the stumps.</p>
+      <p>Tap or press Space to jump. Jump again in midair to go higher. Clear the stumps and avoid the bats.</p>
+      <div className="run-stats">
+        <span>
+          Score {run?.score ?? 0} · Best {Math.max(best, run?.score ?? 0)}
+        </span>
+        <span>Jumps {2 - (run?.jumps ?? 0)}/2</span>
+      </div>
       <button
         className="trail"
         type="button"
         data-initial-focus
+        aria-label={running ? 'Jump' : run ? 'Run again' : 'Start run'}
         onClick={play}
         onKeyDown={(event) => {
-          if (event.key === ' ') {
+          if (event.key === ' ' || event.key === 'ArrowUp' || event.key === 'Enter') {
             event.preventDefault();
             if (!event.repeat) play();
           }
         }}>
-        <span className="score">
-          Score {score} · Best {best}
+        <span
+          className="runner"
+          style={{
+            left: runner.x + '%',
+            width: runner.width + '%',
+            height: runner.height + 'cqw',
+            bottom: (run?.y ?? 0) + 'cqw',
+          }}>
+          <GhostRunner run={run} />
         </span>
-        {state !== 'running' && <strong>{state === 'ready' ? 'Start run' : 'Run again'}</strong>}
-        <span ref={player} className="runner">
-          <Ghost />
-        </span>
-        <span ref={stump} className="stump" />
+        {run?.gates.map((g) =>
+          g.obstacles.map((o) => (
+            <span
+              key={g.id + '-' + o.y}
+              className={o.y ? 'bat' : 'stump'}
+              style={{ left: g.x + '%', bottom: o.y + 'cqw', height: o.height + 'cqw', width: o.width + '%' }}>
+              {o.y > 0 && <Bat />}
+            </span>
+          )),
+        )}
+        {!running && <strong>{run ? 'Run again' : 'Start run'}</strong>}
       </button>
     </>
   );

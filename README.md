@@ -29,6 +29,7 @@ Vite serves the app at the URL printed in the terminal, usually `http://localhos
 ## Quality Checks
 
 ```bash
+bun test
 bun run lint
 bun run format
 bun run build

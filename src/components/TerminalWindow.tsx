@@ -3,9 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import { profile } from '../data/profile';
 import { views, type ViewMode, type Panel, type Secret } from '../types';
 import { TerminalSession, type SessionControls } from './TerminalSession';
+import { Cat } from './PixelArt';
 import { WindowMenu } from './WindowMenu';
 
 type Props = {
+  showCat: boolean;
   minimized: boolean;
   setMinimized: (minimized: boolean) => void;
   discover: (secret: Secret) => void;
@@ -17,7 +19,7 @@ function currentView(): ViewMode {
   return views.find((view) => view === location.hash.slice(1)) ?? 'home';
 }
 
-export function TerminalWindow({ panel, openPanel, discover, minimized, setMinimized }: Props) {
+export function TerminalWindow({ showCat, panel, openPanel, discover, minimized, setMinimized }: Props) {
   const [tabs, setTabs] = useState(() => [{ id: 0, view: currentView() }]);
   const [active, setActive] = useState(0);
   const [expanded, setExpanded] = useState(false);
@@ -190,6 +192,7 @@ export function TerminalWindow({ panel, openPanel, discover, minimized, setMinim
           <button title="New tab" aria-label="New tab" onClick={newTab}>
             <Plus size={17} />
           </button>
+          {showCat && <Cat />}
         </div>
         {tabs.map((tab) => (
           <TerminalSession
