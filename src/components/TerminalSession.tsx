@@ -18,8 +18,6 @@ type SessionProps = {
   ref: Ref<SessionControls>;
   view: ViewMode;
   active: boolean;
-  newTab: () => void;
-  closeTab: () => void;
   discover: (secret: Secret) => void;
   panel: Panel | null;
   openPanel: (panel: Panel | null) => void;
@@ -36,8 +34,6 @@ const commands = [
   ['git log', 'Show career history'],
   ['neofetch', 'Show profile and stack'],
   ['copy email', 'Copy email address'],
-  ['newtab', 'New tab'],
-  ['exit', 'Close tab'],
   ['bio', 'Read a short introduction'],
   ['whoami', 'Show name and role'],
   ['social_media', 'List social profiles'],
@@ -52,8 +48,6 @@ const commands = [
   ['help', 'Show quick help'],
 ];
 const aliases: Record<string, string> = {
-  'new tab': 'newtab',
-  'close tab': 'exit',
   cd: 'home',
   'cd projects': 'projects',
   'cd experience': 'experience',
@@ -264,10 +258,7 @@ function CommandMenu({ run, close }: { run: (command: string) => void; close: ()
             } else if (matches.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
               event.preventDefault();
               setSelected((selected + (event.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length);
-            } else if (event.key === 'Enter' && matches.length) {
-              event.preventDefault();
-              run(matches[selected][0]);
-            }
+            } else if (event.key === 'Enter' && matches.length) run(matches[selected][0]);
           }}
         />
         <button type="button" onClick={close} aria-label="Close command palette">
@@ -298,7 +289,7 @@ function CommandMenu({ run, close }: { run: (command: string) => void; close: ()
 
 type Entry = { view: ViewMode; command: string; output: ReactNode };
 
-export function TerminalSession({ ref, view, active, newTab, closeTab, discover, panel, openPanel }: SessionProps) {
+export function TerminalSession({ ref, view, active, discover, panel, openPanel }: SessionProps) {
   const [welcome, setWelcome] = useState(true);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [input, setInput] = useState('');
@@ -359,7 +350,7 @@ export function TerminalSession({ ref, view, active, newTab, closeTab, discover,
     if (!command) return;
     if (command !== '!!') history.current.push(command);
     position.current = history.current.length;
-    if (panel !== 'help' || command !== 'newtab') setInput('');
+    setInput('');
     openPanel(null);
     const lower = command
       .toLowerCase()
@@ -378,12 +369,6 @@ export function TerminalSession({ ref, view, active, newTab, closeTab, discover,
     let output: ReactNode;
 
     switch (name) {
-      case 'newtab':
-        newTab();
-        return;
-      case 'exit':
-        closeTab();
-        return;
       case 'help':
         output = <Help run={run} palette={() => openPanel('help')} />;
         break;
@@ -515,15 +500,7 @@ export function TerminalSession({ ref, view, active, newTab, closeTab, discover,
         output = (
           <span>
             Command not found. {guess ? 'Did you mean' : 'Try'}{' '}
-            <button
-              className="link"
-              onClick={() => {
-                // Require Enter before a correction can discard the active session.
-                if (guess === 'exit') {
-                  setInput(guess);
-                  field.current?.focus();
-                } else run(guess ?? 'help');
-              }}>
+            <button className="link" onClick={() => run(guess ?? 'help')}>
               {guess ?? 'help'}
             </button>
             {guess ? '?' : '.'}
