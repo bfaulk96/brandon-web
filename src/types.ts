@@ -1,7 +1,4 @@
-export type ViewMode = 'home' | 'resume' | 'projects';
-
-export type TerminalLine =
-  | { kind: 'command'; value: string }
-  | { kind: 'output'; value: string }
-  | { kind: 'links'; value: { label: string; href: string; text: string }[] }
-  | { kind: 'projects' };
+export const views = ['home', 'experience', 'projects', 'coffee-corner', 'contact'] as const;
+export type ViewMode = (typeof views)[number];
+export type Secret = 'cat' | 'coffee' | 'ghost';
+export type Panel = 'help' | 'secrets' | 'coffee' | 'ghost';

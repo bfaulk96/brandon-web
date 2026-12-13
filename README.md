@@ -2,6 +2,14 @@
 
 Personal portfolio site for Brandon Faulkner. The current version is a React/Vite rebuild of the original terminal-style site.
 
+## Terminal
+
+Type `help` or press ⌘K / Ctrl+K to search commands. Tab completes a command, ↑ and ↓ recall earlier input, and `!!` repeats the last command. Try `ls -a` for hidden commands.
+
+The portfolio uses hash links so `#projects`, `#coffee-corner`, `#experience` and `#contact` work on static hosting. The `grep` command opens a search in the Ghostrunners transcript library in a new tab. For example, try `grep coffee`.
+
+Edit the profile and featured project in `src/data/profile.ts`. The downloadable résumé is a separate file in `src/assets/files/resume.pdf`.
+
 ## Stack
 
 - React + TypeScript

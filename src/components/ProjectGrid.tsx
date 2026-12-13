@@ -1,6 +1,7 @@
-import { ExternalLink, GitFork, Star } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, GitFork, Star } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { featuredProjects, type Project } from '../data/profile';
+import { coffeeCorner, profile } from '../data/profile';
+import { Mug } from './PixelArt';
 
 type GitHubRepo = {
   name: string;
@@ -9,107 +10,111 @@ type GitHubRepo = {
   language: string | null;
   stargazers_count: number;
   forks_count: number;
-  archived: boolean;
   fork: boolean;
-  pushed_at: string;
 };
 
-const githubApi = 'https://api.github.com/users/bfaulk96/repos?sort=pushed&per_page=8';
-
-function repoToProject(repo: GitHubRepo): Project & { stars: number; forks: number } {
-  return {
-    name: repo.name,
-    description: repo.description ?? 'Public GitHub repository from Brandon Faulkner.',
-    href: repo.html_url,
-    stack: [repo.language ?? 'Code'],
-    status: repo.archived ? 'Archived' : 'Recently updated',
-    stars: repo.stargazers_count,
-    forks: repo.forks_count,
-  };
+export function FeaturedProject() {
+  return (
+    <a className="featured" href="#coffee-corner">
+      <Mug />
+      <span>
+        <strong>{coffeeCorner.name}</strong>
+        <span>{coffeeCorner.description}</span>
+      </span>
+      <ArrowRight size={20} />
+    </a>
+  );
 }
 
+export function transcriptSearch(query: string) {
+  const url = new URL('library', coffeeCorner.href);
+  url.searchParams.set('search', query);
+  return url.href;
+}
+
+export function CoffeeCorner() {
+  return (
+    <article className="detail">
+      <div className="page-heading">
+        <Mug />
+        <h2>{coffeeCorner.name}</h2>
+      </div>
+      <p>
+        Remember the joke but forget the episode? I built a search engine for the Ghostrunners podcast. Pick a result to
+        jump to the highlighted passage in the transcript.
+      </p>
+      <div className="project-actions">
+        <a className="action" href={coffeeCorner.href} target="_blank" rel="noreferrer">
+          Visit Coffee Corner <ArrowUpRight size={17} />
+        </a>
+        <a href={transcriptSearch('coffee')} target="_blank" rel="noreferrer">
+          <code>grep coffee</code> <ArrowUpRight size={16} />
+        </a>
+      </div>
+      <p className="tip">
+        Try <code>grep</code> with any phrase below to search the live library.
+      </p>
+      <h3>How it works</h3>
+      <p>
+        My Python pipeline splits audio into six-minute chunks with FFmpeg, transcribes them in parallel and checks for
+        gaps before stitching the text back together in order.
+      </p>
+      <div className="stack">{coffeeCorner.stack.join(' · ')}</div>
+      <a href="#projects">
+        All projects <ArrowRight size={16} />
+      </a>
+    </article>
+  );
+}
+
+const github = profile.socials[0].href;
+
 export function ProjectGrid() {
-  const [projects, setProjects] = useState<(Project & { stars?: number; forks?: number })[]>(featuredProjects);
-  const [source, setSource] = useState('Curated');
-
+  const [repos, setRepos] = useState<GitHubRepo[]>([]);
   useEffect(() => {
-    let cancelled = false;
-
-    fetch(githubApi)
-      .then((response) => {
-        if (!response.ok) throw new Error('GitHub request failed');
-        return response.json() as Promise<GitHubRepo[]>;
-      })
-      .then((repos) => {
-        if (cancelled) return;
-        const publicRepos = repos
-          .filter((repo) => !repo.fork)
-          .filter((repo) => repo.name !== 'brandon-web')
-          .sort((a, b) => {
-            if (a.stargazers_count === b.stargazers_count) {
-              return Date.parse(b.pushed_at) - Date.parse(a.pushed_at);
-            }
-            return b.stargazers_count - a.stargazers_count;
-          })
-          .slice(0, 6)
-          .map(repoToProject);
-
-        if (publicRepos.length > 0) {
-          const [brandonWeb, allRepos] = featuredProjects;
-          setProjects([brandonWeb, ...publicRepos, allRepos]);
-          setSource('GitHub');
-        }
+    const controller = new AbortController();
+    fetch('https://api.github.com/users/bfaulk96/repos?sort=pushed&per_page=12', { signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : []))
+      .then((data: GitHubRepo[]) => {
+        const other = data.filter(
+          (repo) => !repo.fork && !['brandon-web', 'brandons-coffee-corner', 'ghostrunners'].includes(repo.name),
+        );
+        setRepos(other.sort((a, b) => b.stargazers_count - a.stargazers_count).slice(0, 6));
       })
       .catch(() => {
-        setSource('Fallback');
+        /* Leave the curated list in place when GitHub is unavailable. */
       });
-
-    return () => {
-      cancelled = true;
-    };
+    return () => controller.abort();
   }, []);
 
   return (
-    <section className="project-panel" aria-labelledby="project-heading">
-      <div className="section-kicker">projects · {source}</div>
-      <h2 id="project-heading">Selected build surfaces</h2>
-      <div className="project-grid">
-        {projects.map((project) => (
-          <article className="project-card" key={project.name}>
-            <div>
-              <div className="project-card-header">
-                <h3>{project.name}</h3>
-                <a href={project.href} target="_blank" rel="noreferrer" aria-label={`Open ${project.name}`}>
-                  <ExternalLink size={17} />
-                </a>
-              </div>
-              <p>{project.description}</p>
-            </div>
-            <footer>
-              <div className="tag-row">
-                {project.stack.slice(0, 4).map((tag) => (
-                  <span className="tag" key={tag}>
-                    {tag}
-                  </span>
-                ))}
-              </div>
-              <div className="project-meta">
-                <span>{project.status}</span>
-                {project.stars !== undefined ? (
-                  <span className="repo-stat">
-                    <Star size={14} /> {project.stars}
-                  </span>
-                ) : null}
-                {project.forks !== undefined ? (
-                  <span className="repo-stat">
-                    <GitFork size={14} /> {project.forks}
-                  </span>
-                ) : null}
-              </div>
-            </footer>
-          </article>
-        ))}
-      </div>
+    <section className="detail">
+      <h2>Projects</h2>
+      <FeaturedProject />
+      <a className="repo" href={github + '/brandon-web'} target="_blank" rel="noreferrer">
+        <strong>
+          brandon-web <ArrowUpRight size={16} />
+        </strong>
+        <span>
+          This terminal, built with React, TypeScript and Vite. Try <code>ls -a</code> to see what’s hidden.
+        </span>
+      </a>
+      {repos.map((repo) => (
+        <a className="repo" key={repo.name} href={repo.html_url} target="_blank" rel="noreferrer">
+          <strong>
+            {repo.name} <ArrowUpRight size={16} />
+          </strong>
+          {repo.description && <span>{repo.description}</span>}
+          <small>
+            {repo.language} <Star size={13} />
+            {repo.stargazers_count} <GitFork size={13} />
+            {repo.forks_count}
+          </small>
+        </a>
+      ))}
+      <a href={github + '?tab=repositories'} target="_blank" rel="noreferrer">
+        All GitHub repositories <ArrowUpRight size={16} />
+      </a>
     </section>
   );
 }
