@@ -101,7 +101,7 @@ export function ProjectGrid() {
             {coffeeCorner.name} <ArrowRight size={16} />
           </strong>
           <span>{coffeeCorner.description}</span>
-          <small>React · Python · FFmpeg</small>
+          <small>{coffeeCorner.stack.join(' · ')}</small>
         </a>
         <a href="#terminal">
           <img src={terminalCover} alt="" />

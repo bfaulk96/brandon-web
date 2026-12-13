@@ -15,7 +15,8 @@ import { grepPhrase, transcriptSearch } from '../terminal/grep';
 import { Bio, Contact, Experience, Role, Shortcuts } from './PortfolioViews';
 import { profile } from '../data/profile';
 import { secrets, type Panel, type Secret, type ViewMode } from '../types';
-import { CareerLog, Neofetch, Help, FileExplorer } from './ShellOutput';
+import { FileExplorer } from './FileExplorer';
+import { CareerLog, Neofetch, Help } from './ShellOutput';
 import { suggest } from '../terminal/suggest';
 import { CoffeeCorner, FeaturedProject, ProjectGrid, TerminalProject } from './ProjectGrid';
 
@@ -63,13 +64,14 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
   // Clipboard results can arrive while another tab or view is visible.
   const pendingOutput = useRef(new Set<ViewMode>());
   const cleared = !welcome && view === 'home';
-  const focusPrompt = useEffectEvent(() => {
-    if (panel !== 'help' && window.matchMedia('(pointer: fine)').matches) {
-      field.current?.focus({ preventScroll: true });
-    }
+  function focusPrompt() {
+    if (matchMedia('(pointer: fine)').matches) field.current?.focus({ preventScroll: true });
+  }
+  const focusOnActivation = useEffectEvent(() => {
+    if (panel !== 'help') focusPrompt();
   });
   useLayoutEffect(() => {
-    if (active) focusPrompt();
+    if (active) focusOnActivation();
     if (content.current) content.current.scrollTop = scrollPositions.current[view] ?? 0;
   }, [view, active]);
 
@@ -88,14 +90,14 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
     setInput('');
     position.current = history.current.length;
     if (view !== 'home') location.hash = 'home';
-    field.current?.focus();
+    focusPrompt();
   }
 
   function home() {
     setWelcome(true);
     if (view !== 'home') location.hash = 'home';
     else if (content.current) content.current.scrollTop = 0;
-    field.current?.focus();
+    focusPrompt();
   }
 
   useImperativeHandle(ref, () => ({
@@ -128,6 +130,10 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
       discover(secret.command);
       return;
     }
+    function append(output: ReactNode) {
+      pendingOutput.current.add(view);
+      setEntries((current) => [...current, { view, command, output }]);
+    }
     let output: ReactNode;
 
     switch (name) {
@@ -144,21 +150,12 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
         location.hash = 'files';
         return;
       case 'copy email': {
-        const report = (copied: boolean) => {
-          pendingOutput.current.add(view);
-          setEntries((current) => [
-            ...current,
-            {
-              view,
-              command,
-              output: (
-                <span>
-                  {copied ? 'Copied' : 'Select and copy'} <code>{profile.email}</code>
-                </span>
-              ),
-            },
-          ]);
-        };
+        const report = (copied: boolean) =>
+          append(
+            <span>
+              {copied ? 'Copied' : 'Select and copy'} <code>{profile.email}</code>
+            </span>,
+          );
         if (!navigator.clipboard) report(false);
         else
           navigator.clipboard.writeText(profile.email).then(
@@ -272,8 +269,7 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
         );
       }
     }
-    pendingOutput.current.add(view);
-    setEntries((current) => [...current, { view, command, output }]);
+    append(output);
   }
 
   function handleKey(event: KeyboardEvent<HTMLInputElement>) {
@@ -299,63 +295,74 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
   if (!active) return null;
   return (
     <>
-      <div
-        className="terminal"
-        ref={content}
-        onScroll={(event) => {
-          scrollPositions.current[view] = event.currentTarget.scrollTop;
-        }}
-        onPointerUp={(event) => {
-          if (
-            event.pointerType === 'mouse' &&
-            !(event.target as Element).closest('button,a') &&
-            !window.getSelection()?.toString()
-          ) {
-            field.current?.focus({ preventScroll: true });
-          }
-        }}>
-        {view !== 'home' ? (
-          <>
-            <button type="button" className="back" onClick={home}>
-              <ArrowLeft size={16} /> Home
-            </button>
-            {view === 'terminal' && <TerminalProject />}
-            {view === 'files' && <FileExplorer />}
-            {view === 'projects' && <ProjectGrid />}
-            {view === 'coffee-corner' && <CoffeeCorner />}
-            {view === 'experience' && <Experience />}
-            {view === 'contact' && <Contact />}
-          </>
-        ) : (
-          <>
-            {welcome && (
-              <div className="welcome">
-                <section>
-                  <Prompt>bio</Prompt>
-                  <Bio heading />
-                </section>
-                <section>
-                  <Prompt>ls</Prompt>
-                  <Shortcuts />
-                </section>
-                <section>
-                  <Prompt>cat featured.md</Prompt>
-                  <FeaturedProject />
-                </section>
-              </div>
-            )}
-          </>
-        )}
-        <div role="log">
-          {entries
-            .filter((entry) => entry.view === view)
-            .map(({ command, output }, i) => (
-              <div className="entry" key={i}>
-                <Prompt view={view}>{command}</Prompt>
-                <div>{output}</div>
-              </div>
-            ))}
+      <div className="transcript">
+        <div
+          className="terminal"
+          ref={content}
+          onScroll={(event) => {
+            scrollPositions.current[view] = event.currentTarget.scrollTop;
+          }}
+          onPointerUp={(event) => {
+            if (
+              event.pointerType === 'mouse' &&
+              !(event.target as Element).closest('button,a') &&
+              !window.getSelection()?.toString()
+            ) {
+              field.current?.focus({ preventScroll: true });
+            }
+          }}>
+          {view !== 'home' ? (
+            <>
+              <button type="button" className="back" onClick={home}>
+                <ArrowLeft size={16} /> Home
+              </button>
+              {view === 'terminal' && <TerminalProject />}
+              {view === 'files' && <FileExplorer />}
+              {view === 'projects' && <ProjectGrid />}
+              {view === 'coffee-corner' && <CoffeeCorner />}
+              {view === 'experience' && <Experience />}
+              {view === 'contact' && <Contact />}
+            </>
+          ) : (
+            <>
+              {welcome && (
+                <div className="welcome">
+                  <section>
+                    <Prompt>bio</Prompt>
+                    <Bio heading />
+                  </section>
+                  <section>
+                    <Prompt>ls</Prompt>
+                    <Shortcuts />
+                  </section>
+                  <section>
+                    <Prompt>cat featured.md</Prompt>
+                    <FeaturedProject />
+                  </section>
+                </div>
+              )}
+            </>
+          )}
+          <div role="log">
+            {entries
+              .filter((entry) => entry.view === view)
+              .map(({ command, output }, i) => (
+                <div className="entry" key={i}>
+                  <Prompt view={view}>{command}</Prompt>
+                  <div>{output}</div>
+                </div>
+              ))}
+          </div>
         </div>
+        {panel === 'help' && (
+          <CommandMenu
+            run={(name) => {
+              focusPrompt();
+              run(name);
+            }}
+            close={() => openPanel(null)}
+          />
+        )}
       </div>
       <form
         onSubmit={(event) => {
@@ -400,15 +407,6 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
           </button>
         )}
       </form>
-      {panel === 'help' && (
-        <CommandMenu
-          run={(name) => {
-            field.current?.focus({ preventScroll: true });
-            run(name);
-          }}
-          close={() => openPanel(null)}
-        />
-      )}
     </>
   );
 }

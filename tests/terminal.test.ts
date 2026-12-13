@@ -16,8 +16,8 @@ const bounds = { left: 30, top: 70, width: 1100, height: 670 };
 const frame = { left: 150, top: 160, width: 810, height: 420 };
 
 test('dragging keeps the title bar and resize handles inside the available desktop', () => {
-  expect(fitFrame(frame, bounds, '', -600, -300)).toEqual({ ...frame, left: 30, top: 70 });
-  expect(fitFrame(frame, bounds, '', 900, 900)).toEqual({ ...frame, left: 320, top: 320 });
+  expect(fitFrame(frame, bounds, 'move', -600, -300)).toEqual({ ...frame, left: 30, top: 70 });
+  expect(fitFrame(frame, bounds, 'move', 900, 900)).toEqual({ ...frame, left: 320, top: 320 });
   expect(fitFrame(frame, { left: 0, top: 10, width: 680, height: 400 })).toEqual({
     left: 0,
     top: 10,

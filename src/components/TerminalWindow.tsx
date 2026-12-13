@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type RefObject, type ReactNode } from 'rea
 import { profile } from '../data/profile';
 import { views, type ViewMode, type Panel, type Secret } from '../types';
 import { TerminalSession, type SessionControls } from './TerminalSession';
+import { useMediaQuery } from './useMediaQuery';
 import { edges, useWindowFrame } from './useWindowFrame';
 import { DesktopRunner } from './DesktopRunner';
 import { WindowMenu } from './WindowMenu';
@@ -26,13 +27,7 @@ export function TerminalWindow({ session, cat, runner, panel, openPanel, discove
   const [tabs, setTabs] = useState(() => [{ id: 0, view: currentView() }]);
   const [active, setActive] = useState(0);
   const [expanded, setExpanded] = useState(false);
-  const [wide, setWide] = useState(() => matchMedia('(min-width: 1150px) and (min-aspect-ratio: 3/2)').matches);
-  useEffect(() => {
-    const media = matchMedia('(min-width: 1150px) and (min-aspect-ratio: 3/2)');
-    const change = () => setWide(media.matches);
-    media.addEventListener('change', change);
-    return () => media.removeEventListener('change', change);
-  }, []);
+  const wide = useMediaQuery('(min-width: 1150px) and (min-aspect-ratio: 3/2)');
   const onHill = wide && !expanded;
   const pets = (
     <>
@@ -229,7 +224,7 @@ export function TerminalWindow({ session, cat, runner, panel, openPanel, discove
           </button>
           {!onHill && pets}
         </div>
-        {!expanded &&
+        {frame.enabled &&
           edges.map((edge) => (
             <span
               key={edge}

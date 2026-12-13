@@ -61,8 +61,8 @@ export default function App() {
   });
 
   const unlocked = found.length === secrets.length;
-  const drinks = unlocked ? themes : themes.slice(0, -1);
-  const currentTheme = theme === 'Mocha' && !unlocked ? 'Water' : theme;
+  const drinks: readonly Theme[] = unlocked ? themes : themes.filter((drink) => drink !== 'Mocha');
+  const currentTheme = drinks.includes(theme) ? theme : 'Water';
   function record(score: number) {
     const next = Math.max(score, savedBest());
     setBest((current) => Math.max(current, next));
@@ -142,7 +142,12 @@ export default function App() {
         <div className="footer-actions">
           <Sound playing={soundOn} onChange={setSoundOn} />
           {found.includes('coffee') && <ThemeSwitcher drinks={drinks} theme={currentTheme} onChange={chooseTheme} />}
-          <button type="button" aria-label="Command palette" onClick={() => setPanel(panel === 'help' ? null : 'help')}>
+          <button
+            type="button"
+            aria-label="Command palette"
+            aria-expanded={panel === 'help'}
+            aria-controls={panel === 'help' ? 'command-palette' : undefined}
+            onClick={() => setPanel(panel === 'help' ? null : 'help')}>
             <SquareTerminal size={17} />
             <span>Command palette</span>
             <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>
@@ -180,6 +185,7 @@ export default function App() {
             {drinks.map((drink) => (
               <button
                 key={drink}
+                data-drink={drink}
                 type="button"
                 aria-pressed={drink === currentTheme}
                 onClick={() => chooseTheme(drink)}>

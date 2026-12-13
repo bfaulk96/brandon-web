@@ -1,5 +1,6 @@
 import { Search } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useMenuDismiss } from './useMenuDismiss';
 import { commands } from '../terminal/commands';
 
 export function CommandMenu({ run, close }: { run: (command: string) => void; close: () => void }) {
@@ -14,31 +15,26 @@ export function CommandMenu({ run, close }: { run: (command: string) => void; cl
     menu.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' });
   }, [selected, search]);
 
+  // Remove the outside-focus listener before cleanup restores the opener.
+  useMenuDismiss(menu, true, close);
   useLayoutEffect(() => {
     const palette = menu.current!;
     const opener = document.activeElement;
     palette.querySelector('input')?.focus({ preventScroll: true });
     return () => {
-      if (palette.contains(document.activeElement) && opener instanceof HTMLElement && opener.isConnected) {
+      if (
+        (palette.contains(document.activeElement) || document.activeElement === document.body) &&
+        opener instanceof HTMLElement &&
+        opener.isConnected &&
+        (!(opener instanceof HTMLInputElement) || matchMedia('(pointer: fine)').matches)
+      ) {
         opener.focus({ preventScroll: true });
       }
     };
   }, []);
 
-  useEffect(() => {
-    function outside(event: PointerEvent) {
-      if (
-        !menu.current?.contains(event.target as Node) &&
-        !(event.target as Element).closest('[aria-label="Command palette"]')
-      )
-        close();
-    }
-    document.addEventListener('pointerdown', outside);
-    return () => document.removeEventListener('pointerdown', outside);
-  }, [close]);
-
   return (
-    <div className="palette" ref={menu}>
+    <div id="command-palette" className="palette" ref={menu}>
       <div className="search">
         <Search size={16} />
         <input
@@ -55,11 +51,7 @@ export function CommandMenu({ run, close }: { run: (command: string) => void; cl
           }}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing) return;
-            if (
-              event.key === 'Escape' ||
-              event.key === 'Tab' ||
-              ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k')
-            ) {
+            if (event.key === 'Tab' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k')) {
               event.preventDefault();
               event.stopPropagation();
               close();

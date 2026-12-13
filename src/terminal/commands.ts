@@ -9,6 +9,7 @@ export const commands: Command[] = [
   { name: 'resume', detail: 'Open résumé PDF ↗' },
   { name: 'contact', detail: 'Email and social profiles' },
   { name: 'cat featured.md', detail: 'Explore ' + coffeeCorner.name },
+  { name: 'cat terminal.md', detail: 'Explore the terminal portfolio project' },
   { name: 'grep coffee', detail: 'Search Ghostrunners for “coffee” ↗', completion: 'grep ' },
   { name: 'open .', detail: 'Browse portfolio files' },
   { name: 'git log', detail: 'Show career history' },
@@ -48,7 +49,7 @@ const aliases: Record<string, string> = {
 };
 export const completions = [
   ...commands.map(({ name, completion }) => completion ?? name),
-  ...Object.keys(aliases),
+  ...Object.keys(aliases).filter((alias) => !commands.some(({ name }) => name === alias)),
   ...secrets.map(({ command }) => command),
   hireCommand,
 ];
