@@ -8,7 +8,7 @@ export type Theme = (typeof themes)[number];
 export function ThemeSwitcher({ theme, onChange }: { theme: Theme; onChange: (theme: Theme) => void }) {
   const [open, setOpen] = useState(false);
   const picker = useRef<HTMLDivElement>(null);
-  const { close, onKeyDown } = useMenuDismiss(picker, open, () => setOpen(false));
+  const close = useMenuDismiss(picker, open, () => setOpen(false));
 
   useEffect(() => {
     if (open) picker.current?.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus({ preventScroll: true });
@@ -16,7 +16,7 @@ export function ThemeSwitcher({ theme, onChange }: { theme: Theme; onChange: (th
 
   const label = `Switch theme (currently ${theme})`;
   return (
-    <div role="group" className="theme-picker" ref={picker} onKeyDown={onKeyDown}>
+    <div role="group" className="theme-picker" ref={picker}>
       <button type="button" title={label} aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)}>
         <Coffee size={17} />
       </button>

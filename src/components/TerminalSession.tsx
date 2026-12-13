@@ -1,4 +1,4 @@
-import { ArrowLeft, Search } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import {
   useEffect,
   useImperativeHandle,
@@ -9,13 +9,14 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
-import { commands, completions, completeCommand, commandName, previousCommand } from '../terminal/commands';
-import { grepPhrase } from '../terminal/grep';
+import { completions, completeCommand, commandName, hireCommand, previousCommand } from '../terminal/commands';
+import { CommandMenu } from './CommandMenu';
+import { grepPhrase, transcriptSearch } from '../terminal/grep';
 import { Bio, Contact, Experience, Role, Shortcuts } from './PortfolioViews';
 import { profile } from '../data/profile';
 import { secrets, type Panel, type Secret, type ViewMode } from '../types';
 import { Modal } from './Modal';
-import { CoffeeCorner, FeaturedProject, ProjectGrid, transcriptSearch } from './ProjectGrid';
+import { CoffeeCorner, FeaturedProject, ProjectGrid } from './ProjectGrid';
 
 export type SessionControls = {
   selectCommand: () => void;
@@ -38,44 +39,11 @@ function Prompt({ children, view = 'home' }: { children?: ReactNode; view?: View
   return (
     <div className="prompt">
       <span className="path">
-        <span className="user">brandon@portfolio</span>:
+        <span className="user">{profile.username}@portfolio</span>:
         <span className="directory">~{view !== 'home' && '/' + view}</span>$
       </span>
       {children && <span className="typed">{children}</span>}
     </div>
-  );
-}
-
-function CommandMenu({ run }: { run: (command: string) => void }) {
-  const [search, setSearch] = useState('');
-  const query = search.trim().toLowerCase();
-  const matches = commands
-    .filter((item) => item.join(' ').toLowerCase().includes(query))
-    .sort(([a], [b]) => Number(b.startsWith(query)) - Number(a.startsWith(query)));
-  return (
-    <>
-      <label className="search">
-        <Search size={17} />
-        <input
-          data-initial-focus
-          aria-label="Search commands"
-          placeholder="Search commands"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.nativeEvent.isComposing && matches.length) run(matches[0][0]);
-          }}
-        />
-      </label>
-      {matches.map(([name, detail]) => (
-        <button className="command" key={name} onClick={() => run(name)}>
-          <code>{name}</code>
-          {detail}
-        </button>
-      ))}
-      {!matches.length && <p>No matching commands.</p>}
-      <p className="keys">Tab completes a command · ↑ ↓ browse history · Esc returns home</p>
-    </>
   );
 }
 
@@ -139,8 +107,8 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
     home,
   }));
 
-  function run(raw: string) {
-    const command = raw.trim() === '!!' ? (previousCommand(history.current, panel === 'help') ?? '!!') : raw.trim();
+  function run(raw: string, fromPalette = false) {
+    const command = raw.trim() === '!!' ? (previousCommand(history.current, fromPalette) ?? '!!') : raw.trim();
     if (!command) return;
     if (command !== '!!') history.current.push(command);
     position.current = history.current.length;
@@ -190,7 +158,7 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
         break;
       }
       case 'pwd':
-        output = '/home/brandon' + (view === 'home' ? '' : '/' + view);
+        output = '/home/' + profile.username + (view === 'home' ? '' : '/' + view);
         break;
       case 'history':
         output = <pre>{history.current.map((line, index) => index + 1 + '  ' + line).join('\n')}</pre>;
@@ -231,11 +199,13 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
           </div>
         );
         break;
-      case 'sudo hire brandon':
+      case hireCommand:
         output = (
           <span>
             Root access denied.{' '}
-            <a href={'mailto:' + profile.email + '?subject=Hello%20Brandon'}>Start a conversation instead ↗</a>
+            <a href={'mailto:' + profile.email + '?subject=' + encodeURIComponent('Hello ' + profile.firstName)}>
+              Start a conversation instead ↗
+            </a>
           </span>
         );
         break;
@@ -381,7 +351,7 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
       </form>
       {panel === 'help' && (
         <Modal title="Commands" onClose={() => openPanel(null)}>
-          <CommandMenu run={run} />
+          <CommandMenu run={(command) => run(command, true)} />
         </Modal>
       )}
     </>

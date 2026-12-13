@@ -8,7 +8,7 @@ Type `help` or press ⌘K / Ctrl+K to search commands. Tab completes a command, 
 
 The portfolio uses hash links so `#projects`, `#coffee-corner`, `#experience` and `#contact` work on static hosting. The `grep` command opens a search in the Ghostrunners transcript library in a new tab. For example, try `grep coffee`.
 
-Edit the profile and featured project in `src/data/profile.ts`. The downloadable résumé is a separate file in `src/assets/files/resume.pdf`.
+Edit the profile and featured project in `src/data/profile.ts`. Update the static page title and metadata in `index.html` when these change. The downloadable résumé is a separate file in `src/assets/files/resume.pdf`.
 
 ## Stack
 

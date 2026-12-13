@@ -1,24 +1,27 @@
+import { profile, coffeeCorner } from '../data/profile';
 import { secrets } from '../types';
 
-export const commands = [
-  ['projects', 'Browse projects and GitHub repos'],
-  ['experience', 'See work history and skills'],
-  ['resume', 'Open résumé PDF ↗'],
-  ['contact', 'Email and social profiles'],
-  ['cat featured.md', 'Explore Brandon’s Coffee Corner'],
-  ['grep coffee', 'Search Ghostrunners for “coffee” ↗'],
-  ['bio', 'Read a short introduction'],
-  ['whoami', 'Show name and role'],
-  ['social_media', 'List social profiles'],
-  ['home', 'Return to the welcome screen'],
-  ['ls', 'List shortcuts'],
-  ['pwd', 'Print the current directory'],
-  ['history', 'Show commands from this tab'],
-  ['ls -a', 'Reveal hidden commands'],
-  ['secrets', 'Show hidden command clues'],
-  ['clear', 'Clear the terminal'],
-  ['!!', 'Repeat the last command'],
-  ['help', 'Show all commands'],
+type Command = { name: string; detail: string; completion?: string };
+export const hireCommand = 'sudo hire ' + profile.username;
+export const commands: Command[] = [
+  { name: 'projects', detail: 'Browse projects and GitHub repos' },
+  { name: 'experience', detail: 'See work history and skills' },
+  { name: 'resume', detail: 'Open résumé PDF ↗' },
+  { name: 'contact', detail: 'Email and social profiles' },
+  { name: 'cat featured.md', detail: 'Explore ' + coffeeCorner.name },
+  { name: 'grep coffee', detail: 'Search Ghostrunners for “coffee” ↗', completion: 'grep ' },
+  { name: 'bio', detail: 'Read a short introduction' },
+  { name: 'whoami', detail: 'Show name and role' },
+  { name: 'social_media', detail: 'List social profiles' },
+  { name: 'home', detail: 'Return to the welcome screen' },
+  { name: 'ls', detail: 'List shortcuts' },
+  { name: 'pwd', detail: 'Print the current directory' },
+  { name: 'history', detail: 'Show commands from this tab' },
+  { name: 'ls -a', detail: 'Reveal hidden commands' },
+  { name: 'secrets', detail: 'Show hidden command clues' },
+  { name: 'clear', detail: 'Clear the terminal' },
+  { name: '!!', detail: 'Repeat the last command' },
+  { name: 'help', detail: 'Show all commands' },
 ];
 const aliases: Record<string, string> = {
   cd: 'home',
@@ -37,10 +40,10 @@ const aliases: Record<string, string> = {
   ghostrunners: 'cat featured.md',
 };
 export const completions = [
-  ...commands.map(([name]) => (name === 'grep coffee' ? 'grep ' : name)),
+  ...commands.map(({ name, completion }) => completion ?? name),
   ...Object.keys(aliases),
   ...secrets.map(({ command }) => command),
-  'sudo hire brandon',
+  hireCommand,
 ];
 
 export function completeCommand(input: string) {
@@ -48,7 +51,7 @@ export function completeCommand(input: string) {
   return completions.find((item) => item.length > prefix.length && item.startsWith(prefix));
 }
 
-export function commandName(command: string) {
+export function commandName(command: string): string {
   if (/^grep\s/i.test(command)) return 'grep';
   const lower = command
     .toLowerCase()

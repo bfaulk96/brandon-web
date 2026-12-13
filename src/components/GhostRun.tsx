@@ -3,6 +3,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { GhostRunner } from './GhostRunner';
 import { advance, jump, newRun, runner, type Run } from '../game/ghostRun';
 
+function hasShortcutModifier(event: Pick<KeyboardEvent, 'altKey' | 'ctrlKey' | 'metaKey'>) {
+  return event.altKey || event.ctrlKey || event.metaKey;
+}
+
 function Bat() {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 18" shapeRendering="crispEdges">
@@ -32,7 +36,7 @@ export function GhostRun() {
       frame = requestAnimationFrame(step);
     }
     function onJump(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.defaultPrevented || hasShortcutModifier(event)) return;
       if (event.key !== 'ArrowUp' && event.key !== ' ') return;
       // Keep native Space activation on other controls, including Close.
       if (event.key === ' ' && event.target instanceof Element && event.target.closest('button,a')) return;
@@ -97,8 +101,11 @@ export function GhostRun() {
             type="button"
             data-initial-focus
             aria-label={running ? 'Jump' : undefined}
-            onClick={play}
+            onClick={(event) => {
+              if (!hasShortcutModifier(event)) play();
+            }}
             onKeyDown={(event) => {
+              if (event.defaultPrevented || hasShortcutModifier(event)) return;
               if (event.key === ' ' || event.key === 'ArrowUp' || event.key === 'Enter') {
                 event.preventDefault();
                 if (!event.repeat) play();

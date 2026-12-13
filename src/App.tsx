@@ -8,22 +8,19 @@ import { ThemeSwitcher, themes, type Theme } from './components/ThemeSwitcher';
 import { Sound } from './components/Sound';
 import type { SessionControls } from './components/TerminalSession';
 import { TerminalWindow } from './components/TerminalWindow';
+import { readSetting, saveSetting } from './data/storage';
 import { profile } from './data/profile';
 import { secrets, type Secret, type Panel } from './types';
 
 const themeKey = 'portfolio:theme';
 
 function savedTheme() {
-  try {
-    const saved = localStorage.getItem(themeKey);
-    return themes.find((theme) => theme === saved) ?? 'Mocha';
-  } catch {
-    return 'Mocha';
-  }
+  const saved = readSetting(themeKey);
+  return themes.find((theme) => theme === saved) ?? 'Mocha';
 }
 
 const clock = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/Kentucky/Louisville',
+  timeZone: profile.timeZone,
   hour: 'numeric',
   minute: '2-digit',
   timeZoneName: 'short',
@@ -53,11 +50,7 @@ export default function App() {
   const [cat, setCat] = useState<{ mood: CatMood } | null>(null);
   const [soundOn, setSoundOn] = useState(false);
   const [found, setFound] = useState(() => {
-    try {
-      return secrets.filter(({ command }) => localStorage.getItem('secret:' + command)).map(({ command }) => command);
-    } catch {
-      return [];
-    }
+    return secrets.filter(({ command }) => readSetting('secret:' + command)).map(({ command }) => command);
   });
 
   useEffect(() => {
@@ -69,20 +62,12 @@ export default function App() {
   function chooseTheme(drink: Theme) {
     if (cat && drink !== theme) setCat({ mood: 'surprised' });
     setTheme(drink);
-    try {
-      localStorage.setItem(themeKey, drink);
-    } catch {
-      /* Keep the selected theme for this visit when storage is blocked. */
-    }
+    saveSetting(themeKey, drink);
   }
 
   function discover(command: Secret) {
     setFound((current) => (current.includes(command) ? current : [...current, command]));
-    try {
-      localStorage.setItem('secret:' + command, '1');
-    } catch {
-      /* Session-only discovery in private browsing. */
-    }
+    saveSetting('secret:' + command, '1');
     if (command === 'cat') {
       setPanel(null);
       setCat((current) => (current ? null : { mood: 'sleeping' }));
@@ -112,7 +97,7 @@ export default function App() {
             <LinkedInIcon size={18} />
             <span>LinkedIn</span>
           </a>
-          <a href={'mailto:' + profile.email} aria-label="Email Brandon">
+          <a href={'mailto:' + profile.email} aria-label={'Email ' + profile.firstName}>
             <Mail size={19} />
             <span>Email</span>
           </a>

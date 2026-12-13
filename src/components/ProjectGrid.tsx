@@ -1,16 +1,7 @@
 import { ArrowRight, ArrowUpRight, GitFork, Star } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useRepositories } from './useRepositories';
+import { transcriptSearch } from '../terminal/grep';
 import { coffeeCorner, profile } from '../data/profile';
-
-type GitHubRepo = {
-  name: string;
-  description: string | null;
-  html_url: string;
-  language: string | null;
-  stargazers_count: number;
-  forks_count: number;
-  fork: boolean;
-};
 
 export function FeaturedProject() {
   return (
@@ -25,12 +16,6 @@ export function FeaturedProject() {
   );
 }
 
-export function transcriptSearch(query: string) {
-  const url = new URL('library', coffeeCorner.href);
-  url.searchParams.set('search', query);
-  return url.href;
-}
-
 export function CoffeeCorner() {
   return (
     <article className="detail">
@@ -40,7 +25,7 @@ export function CoffeeCorner() {
       <p>{coffeeCorner.overview}</p>
       <div className="project-actions">
         <a className="action" href={coffeeCorner.href} target="_blank" rel="noreferrer">
-          Visit Coffee Corner <ArrowUpRight size={17} />
+          Visit {coffeeCorner.shortName} <ArrowUpRight size={17} />
         </a>
         <a href={transcriptSearch('coffee')} target="_blank" rel="noreferrer">
           <code>grep coffee</code> <ArrowUpRight size={16} />
@@ -61,44 +46,15 @@ export function CoffeeCorner() {
 
 const { github } = profile.socials;
 
-// Terminal tabs unmount their views. Keep successful results for this page visit.
-let cachedRepos: GitHubRepo[] | undefined;
-
 export function ProjectGrid() {
-  const [repos, setRepos] = useState(cachedRepos);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    if (repos) return;
-    const controller = new AbortController();
-    fetch('https://api.github.com/users/' + github.value + '/repos?sort=pushed&per_page=12', {
-      signal: controller.signal,
-    })
-      .then((response) => {
-        if (!response.ok) throw new Error('GitHub returned ' + response.status);
-        return response.json();
-      })
-      .then((data: GitHubRepo[]) => {
-        if (controller.signal.aborted) return;
-        const other = data.filter(
-          (repo) => !repo.fork && !['brandon-web', 'brandons-coffee-corner', 'ghostrunners'].includes(repo.name),
-        );
-        cachedRepos = other.sort((a, b) => b.stargazers_count - a.stargazers_count).slice(0, 6);
-        setRepos(cachedRepos);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
-      });
-    return () => controller.abort();
-  }, [repos, attempt]);
-
+  const { repos, failed, retry } = useRepositories();
   return (
     <section className="detail">
       <h2>Projects</h2>
       <FeaturedProject />
-      <a className="repo" href={github.href + '/brandon-web'} target="_blank" rel="noreferrer">
+      <a className="repo" href={github.href + '/' + profile.repository} target="_blank" rel="noreferrer">
         <strong>
-          brandon-web <ArrowUpRight size={16} />
+          {profile.repository} <ArrowUpRight size={16} />
         </strong>
         <span>
           This terminal, built with React, TypeScript and Vite. Try <code>ls -a</code> to see what’s hidden.
@@ -107,12 +63,7 @@ export function ProjectGrid() {
       {failed ? (
         <p role="status">
           Couldn’t load more repositories from GitHub.{' '}
-          <button
-            className="link"
-            onClick={() => {
-              setFailed(false);
-              setAttempt((value) => value + 1);
-            }}>
+          <button className="link" onClick={retry}>
             Retry
           </button>
         </p>
