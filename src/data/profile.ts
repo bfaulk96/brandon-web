@@ -1,6 +1,8 @@
 import profileImage from '../profile-pic.jpg';
 import resumePdf from '../assets/files/resume.pdf';
 
+const name = 'Brandon Faulkner';
+const firstName = name.split(' ')[0];
 const githubUsername = 'bfaulk96';
 const coreStack = ['TypeScript', 'React', 'Node.js', 'Go', 'AWS'];
 
@@ -12,12 +14,16 @@ export const profile = {
     school: 'Southern Illinois University Edwardsville',
     year: 2018,
   },
-  name: 'Brandon Faulkner',
+  name,
+  firstName,
+  username: firstName.toLowerCase(),
+  repository: 'brandon-web',
   title: 'Senior UI Software Engineer',
   company: 'SpecterOps',
   roleSummary: 'Building user interfaces at SpecterOps. Remind me to update this with what I’ve shipped.',
   companyUrl: 'https://specterops.io/',
   location: 'Louisville, KY',
+  timeZone: 'America/Kentucky/Louisville',
   email: 'brandon.faulkner.dev@gmail.com',
   profileImage,
   resumePdf,
@@ -25,11 +31,11 @@ export const profile = {
     github: { label: 'GitHub', value: githubUsername, href: 'https://github.com/' + githubUsername },
     linkedin: {
       label: 'LinkedIn',
-      value: 'Brandon Faulkner',
+      value: name,
       href: 'https://www.linkedin.com/in/brandon-faulkner-10836276/',
     },
     twitter: { label: 'Twitter', value: 'BFaulk96', href: 'https://twitter.com/BFaulk96' },
-    facebook: { label: 'Facebook', value: 'Brandon Faulkner', href: 'https://www.facebook.com/monstro222' },
+    facebook: { label: 'Facebook', value: name, href: 'https://www.facebook.com/monstro222' },
   },
   coreStack,
   skills: [...coreStack, 'Python', 'Angular', 'OpenSearch', 'Docker', 'Kubernetes'],
@@ -64,6 +70,8 @@ export const experiences = [
 ];
 
 export const coffeeCorner = {
+  repositories: ['brandons-coffee-corner', 'ghostrunners'],
+  shortName: 'Coffee Corner',
   name: "Brandon's Coffee Corner",
   description: 'A searchable transcript library for the Ghostrunners podcast.',
   overview:

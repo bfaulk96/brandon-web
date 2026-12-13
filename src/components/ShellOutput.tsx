@@ -5,7 +5,7 @@ export function FileExplorer() {
   return (
     <section className="detail">
       <h2>Files</h2>
-      <p>/home/brandon</p>
+      <p>/home/{profile.username}</p>
       <nav className="files" aria-label="Portfolio files">
         <a href="#projects">
           <Folder />
@@ -64,7 +64,7 @@ export function Neofetch() {
 ██████╔╝
 ╚═════╝`}</pre>
       <div>
-        <strong>brandon@portfolio</strong>
+        <strong>{profile.username}@portfolio</strong>
         <br />
         <code>Role</code> {profile.title}
         <br />

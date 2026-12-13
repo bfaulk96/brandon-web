@@ -1,6 +1,5 @@
-import { ArrowLeft, Search } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import {
-  useEffect,
   useEffectEvent,
   useImperativeHandle,
   useLayoutEffect,
@@ -10,14 +9,15 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
-import { commands, completions, completeCommand, commandName } from '../terminal/commands';
-import { grepPhrase } from '../terminal/grep';
+import { commands, completions, completeCommand, commandName, hireCommand } from '../terminal/commands';
+import { CommandMenu } from './CommandMenu';
+import { grepPhrase, transcriptSearch } from '../terminal/grep';
 import { Bio, Contact, Experience, Role, Shortcuts } from './PortfolioViews';
 import { profile } from '../data/profile';
 import { secrets, type Panel, type Secret, type ViewMode } from '../types';
 import { CareerLog, Neofetch, Help, FileExplorer } from './ShellOutput';
 import { suggest } from '../terminal/suggest';
-import { CoffeeCorner, FeaturedProject, ProjectGrid, TerminalProject, transcriptSearch } from './ProjectGrid';
+import { CoffeeCorner, FeaturedProject, ProjectGrid, TerminalProject } from './ProjectGrid';
 
 export type SessionControls = {
   selectCommand: () => void;
@@ -40,106 +40,10 @@ function Prompt({ children, view = 'home' }: { children?: ReactNode; view?: View
   return (
     <div className="prompt">
       <span className="path">
-        <span className="user">brandon@portfolio</span>:
+        <span className="user">{profile.username}@portfolio</span>:
         <span className="directory">~{view !== 'home' && '/' + view}</span>$
       </span>
       {children && <span className="typed">{children}</span>}
-    </div>
-  );
-}
-
-function CommandMenu({ run, close }: { run: (command: string) => void; close: () => void }) {
-  const [search, setSearch] = useState('');
-  const [selected, setSelected] = useState(0);
-  const menu = useRef<HTMLDivElement>(null);
-  const query = search.trim().toLowerCase();
-  const matches = commands
-    .filter((item) => item.join(' ').toLowerCase().includes(query))
-    .sort(([a], [b]) => Number(b.startsWith(query)) - Number(a.startsWith(query)));
-  useEffect(() => {
-    menu.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' });
-  }, [selected, search]);
-
-  useLayoutEffect(() => {
-    const palette = menu.current!;
-    const opener = document.activeElement;
-    palette.querySelector('input')?.focus({ preventScroll: true });
-    return () => {
-      if (palette.contains(document.activeElement) && opener instanceof HTMLElement && opener.isConnected) {
-        opener.focus({ preventScroll: true });
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    function outside(event: PointerEvent) {
-      if (
-        !menu.current?.contains(event.target as Node) &&
-        !(event.target as Element).closest('[aria-label="Command palette"]')
-      )
-        close();
-    }
-    document.addEventListener('pointerdown', outside);
-    return () => document.removeEventListener('pointerdown', outside);
-  }, [close]);
-
-  return (
-    <div className="palette" ref={menu}>
-      <div className="search">
-        <Search size={16} />
-        <input
-          role="combobox"
-          aria-expanded="true"
-          aria-controls="command-options"
-          aria-activedescendant={matches.length ? 'option-' + selected : undefined}
-          aria-label="Search commands"
-          placeholder="Search commands"
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value);
-            setSelected(0);
-          }}
-          onKeyDown={(event) => {
-            if (event.nativeEvent.isComposing) return;
-            if (
-              event.key === 'Escape' ||
-              event.key === 'Tab' ||
-              ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k')
-            ) {
-              event.preventDefault();
-              event.stopPropagation();
-              close();
-            } else if (matches.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
-              event.preventDefault();
-              setSelected((selected + (event.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length);
-            } else if (event.key === 'Enter' && matches.length) {
-              event.preventDefault();
-              run(matches[selected][0]);
-            }
-          }}
-        />
-        <button type="button" onClick={close} aria-label="Close command palette">
-          Esc
-        </button>
-      </div>
-      {/* A searchable combobox needs a listbox that can render both command and description. */}
-      {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role */}
-      <div role="listbox" id="command-options" aria-label="Commands">
-        {matches.map(([name, detail], index) => (
-          <button
-            role="option"
-            tabIndex={-1}
-            id={'option-' + index}
-            aria-selected={index === selected}
-            key={name}
-            className="command"
-            onClick={() => run(name)}>
-            <code>{name}</code>
-            <span>{detail}</span>
-          </button>
-        ))}
-        {!matches.length && <p>No matching commands</p>}
-      </div>
     </div>
   );
 }
@@ -298,7 +202,7 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
         break;
       }
       case 'pwd':
-        output = '/home/brandon' + (view === 'home' ? '' : '/' + view);
+        output = '/home/' + profile.username + (view === 'home' ? '' : '/' + view);
         break;
       case 'history':
         output = <pre>{history.current.map((line, index) => index + 1 + '  ' + line).join('\n')}</pre>;
@@ -339,11 +243,13 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
           </div>
         );
         break;
-      case 'sudo hire brandon':
+      case hireCommand:
         output = (
           <span>
             Root access denied.{' '}
-            <a href={'mailto:' + profile.email + '?subject=Hello%20Brandon'}>Start a conversation instead ↗</a>
+            <a href={'mailto:' + profile.email + '?subject=' + encodeURIComponent('Hello ' + profile.firstName)}>
+              Start a conversation instead ↗
+            </a>
           </span>
         );
         break;
@@ -353,7 +259,7 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
       default: {
         const guess = suggest(
           name,
-          commands.map(([name]) => name),
+          commands.map(({ name }) => name),
         );
         output = (
           <span>

@@ -9,31 +9,24 @@ import { ThemeSwitcher, themes, type Theme } from './components/ThemeSwitcher';
 import { Sound } from './components/Sound';
 import type { SessionControls } from './components/TerminalSession';
 import { TerminalWindow } from './components/TerminalWindow';
+import { readSetting, saveSetting } from './data/storage';
 import { profile } from './data/profile';
 import { secrets, type Secret, type Panel } from './types';
 
 const themeKey = 'portfolio:drink';
 const scoreKey = 'portfolio:ghost-best';
 function savedBest() {
-  try {
-    const score = Number(localStorage.getItem(scoreKey));
-    return Number.isSafeInteger(score) && score > 0 ? score : 0;
-  } catch {
-    return 0;
-  }
+  const score = Number(readSetting(scoreKey));
+  return Number.isSafeInteger(score) && score > 0 ? score : 0;
 }
 
 function savedTheme() {
-  try {
-    const saved = localStorage.getItem(themeKey);
-    return themes.find((theme) => theme === saved) ?? 'Water';
-  } catch {
-    return 'Water';
-  }
+  const saved = readSetting(themeKey);
+  return themes.find((theme) => theme === saved) ?? 'Water';
 }
 
 const clock = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/Kentucky/Louisville',
+  timeZone: profile.timeZone,
   hour: 'numeric',
   minute: '2-digit',
   timeZoneName: 'short',
@@ -64,11 +57,7 @@ export default function App() {
   const [cat, setCat] = useState<{ mood: CatMood } | null>(null);
   const [soundOn, setSoundOn] = useState(false);
   const [found, setFound] = useState(() => {
-    try {
-      return secrets.filter(({ command }) => localStorage.getItem('secret:' + command)).map(({ command }) => command);
-    } catch {
-      return [];
-    }
+    return secrets.filter(({ command }) => readSetting('secret:' + command)).map(({ command }) => command);
   });
 
   const unlocked = found.length === secrets.length;
@@ -77,11 +66,7 @@ export default function App() {
   function record(score: number) {
     const next = Math.max(score, savedBest());
     setBest((current) => Math.max(current, next));
-    try {
-      localStorage.setItem(scoreKey, String(next));
-    } catch {
-      /* Keep the record for this visit. */
-    }
+    saveSetting(scoreKey, String(next));
   }
   useEffect(() => {
     if (!cat || cat.mood === 'sleeping') return;
@@ -92,20 +77,12 @@ export default function App() {
   function chooseTheme(drink: Theme) {
     if (cat && drink !== currentTheme) setCat({ mood: 'surprised' });
     setTheme(drink);
-    try {
-      localStorage.setItem(themeKey, drink);
-    } catch {
-      /* Keep the selected theme for this visit when storage is blocked. */
-    }
+    saveSetting(themeKey, drink);
   }
 
   function discover(command: Secret) {
     setFound((current) => (current.includes(command) ? current : [...current, command]));
-    try {
-      localStorage.setItem('secret:' + command, '1');
-    } catch {
-      /* Session-only discovery in private browsing. */
-    }
+    saveSetting('secret:' + command, '1');
     if (command === 'caffeinate') {
       setPanel(null);
       setCat({ mood: 'caffeinated' });
@@ -138,7 +115,7 @@ export default function App() {
             <LinkedInIcon size={18} />
             <span>LinkedIn</span>
           </a>
-          <a href={'mailto:' + profile.email} aria-label="Email Brandon">
+          <a href={'mailto:' + profile.email} aria-label={'Email ' + profile.firstName}>
             <Mail size={19} />
             <span>Email</span>
           </a>
