@@ -191,7 +191,8 @@ svg {
 .desktop-footer button:hover {
   color: white;
 }
-.desktop-footer div > button:first-child {
+.desktop-footer div > button:first-child,
+.theme-switcher {
   width: 36px;
 }
 .desktop-footer div > button:first-child svg {
@@ -1049,6 +1050,17 @@ button.secret:hover {
   }
   .desktop-footer div {
     gap: 0;
+  }
+}
+@media (max-width: 350px) {
+  .theme-switcher + button {
+    width: 36px;
+  }
+  .theme-switcher + button span {
+    display: none;
+  }
+  .desktop-footer .theme-switcher + button svg {
+    display: block;
   }
 }
 @media (max-height: 680px) {

@@ -1,4 +1,4 @@
-import { FileText, Mail, MapPin, SquareTerminal } from 'lucide-react';
+import { Coffee, FileText, Mail, MapPin, SquareTerminal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { GitHubIcon, LinkedInIcon } from './components/BrandIcons';
 import { GhostRun } from './components/GhostRun';
@@ -128,9 +128,21 @@ export default function App() {
         <LocalTime />
         <div>
           <Sound />
-          <button type="button" onClick={() => setPanel('help')}>
+          {found.includes('coffee') && (
+            <button
+              className="theme-switcher"
+              type="button"
+              aria-label={`Switch theme (currently ${theme})`}
+              aria-haspopup="dialog"
+              title={`Switch theme (currently ${theme})`}
+              onClick={() => setPanel('coffee')}>
+              <Coffee size={17} />
+            </button>
+          )}
+          <button type="button" aria-label="Command palette" onClick={() => setPanel('help')}>
             <SquareTerminal size={17} />
-            Command palette <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>
+            <span>Command palette</span>
+            <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>
           </button>
         </div>
       </footer>
