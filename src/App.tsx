@@ -1,14 +1,15 @@
 import { FileText, Mail, MapPin, SquareTerminal } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { GitHubIcon, LinkedInIcon } from './components/BrandIcons';
 import { GhostRun } from './components/GhostRun';
 import { Modal } from './components/Modal';
 import { Cat, Mug, type CatMood } from './components/PixelArt';
 import { ThemeSwitcher, themes, type Theme } from './components/ThemeSwitcher';
 import { Sound } from './components/Sound';
+import type { SessionControls } from './components/TerminalSession';
 import { TerminalWindow } from './components/TerminalWindow';
 import { profile } from './data/profile';
-import { type Secret, type Panel } from './types';
+import { secrets, type Secret, type Panel } from './types';
 
 const themeKey = 'portfolio:theme';
 
@@ -20,12 +21,6 @@ function savedTheme() {
     return 'Mocha';
   }
 }
-
-const secrets = [
-  { command: 'cat', hint: 'Someone is sleeping on the job.', name: 'Cat nap' },
-  { command: 'coffee', hint: 'Order a drink at the prompt.', name: 'Coffee shop' },
-  { command: 'ghost', hint: 'What’s running in Ghostrunners?', name: 'Ghost Run' },
-] as const;
 
 const clock = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/Kentucky/Louisville',
@@ -51,10 +46,11 @@ function LocalTime() {
 }
 
 export default function App() {
+  const session = useRef<SessionControls>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [minimized, setMinimized] = useState(false);
   const [theme, setTheme] = useState(savedTheme);
-  const [cat, setCat] = useState<CatMood | null>(null);
+  const [cat, setCat] = useState<{ mood: CatMood } | null>(null);
   const [soundOn, setSoundOn] = useState(false);
   const [found, setFound] = useState(() => {
     try {
@@ -65,13 +61,13 @@ export default function App() {
   });
 
   useEffect(() => {
-    if (!cat || cat === 'sleeping') return;
-    const timer = window.setTimeout(() => setCat('sleeping'), 4200);
+    if (!cat || cat.mood === 'sleeping') return;
+    const timer = window.setTimeout(() => setCat({ mood: 'sleeping' }), 4200);
     return () => window.clearTimeout(timer);
-  }, [cat, theme]);
+  }, [cat]);
 
   function chooseTheme(drink: Theme) {
-    if (cat && drink !== theme) setCat('surprised');
+    if (cat && drink !== theme) setCat({ mood: 'surprised' });
     setTheme(drink);
     try {
       localStorage.setItem(themeKey, drink);
@@ -89,23 +85,30 @@ export default function App() {
     }
     if (command === 'cat') {
       setPanel(null);
-      setCat((current) => (current ? null : 'sleeping'));
+      setCat((current) => (current ? null : { mood: 'sleeping' }));
     } else setPanel(command);
   }
 
   return (
     <div className="desktop" data-theme={theme}>
       <header className="top-bar">
-        <a href="#home" className="brand" onClick={() => setMinimized(false)}>
+        <a
+          href="#home"
+          className="brand"
+          onClick={(event) => {
+            if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+            setMinimized(false);
+            session.current?.home();
+          }}>
           <img src={profile.profileImage} alt="" />
           {profile.name}
         </a>
         <nav aria-label="Contact and résumé">
-          <a href={profile.socials[0].href} target="_blank" rel="noreferrer" aria-label="GitHub">
+          <a href={profile.socials.github.href} target="_blank" rel="noreferrer" aria-label="GitHub">
             <GitHubIcon size={18} />
             <span>GitHub</span>
           </a>
-          <a href={profile.socials[1].href} target="_blank" rel="noreferrer" aria-label="LinkedIn">
+          <a href={profile.socials.linkedin.href} target="_blank" rel="noreferrer" aria-label="LinkedIn">
             <LinkedInIcon size={18} />
             <span>LinkedIn</span>
           </a>
@@ -121,7 +124,8 @@ export default function App() {
       </header>
       <main>
         <TerminalWindow
-          cat={cat && <Cat mood={cat} soundOn={soundOn} onPet={() => setCat('happy')} />}
+          session={session}
+          cat={cat && <Cat mood={cat.mood} soundOn={soundOn} onPet={() => setCat({ mood: 'happy' })} />}
           minimized={minimized}
           setMinimized={setMinimized}
           discover={discover}

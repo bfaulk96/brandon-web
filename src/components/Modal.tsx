@@ -23,7 +23,9 @@ export function Modal({ title, children, onClose }: ModalProps) {
       aria-labelledby="modal-title"
       onCancel={onClose}
       onPointerDown={(event) => {
-        if (event.target === event.currentTarget) {
+        if (event.target !== event.currentTarget) return;
+        const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom) {
           event.preventDefault();
           onClose();
         }

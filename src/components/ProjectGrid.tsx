@@ -37,10 +37,7 @@ export function CoffeeCorner() {
       <div className="page-heading">
         <h2>{coffeeCorner.name}</h2>
       </div>
-      <p>
-        Remember the joke but forget the episode? I built a search engine for the Ghostrunners podcast. Pick a result to
-        jump to the highlighted passage in the transcript.
-      </p>
+      <p>{coffeeCorner.overview}</p>
       <div className="project-actions">
         <a className="action" href={coffeeCorner.href} target="_blank" rel="noreferrer">
           Visit Coffee Corner <ArrowUpRight size={17} />
@@ -53,10 +50,7 @@ export function CoffeeCorner() {
         Try <code>grep</code> with any phrase below to search the live library.
       </p>
       <h3>How it works</h3>
-      <p>
-        My Python pipeline splits audio into six-minute chunks with FFmpeg, transcribes them in parallel and checks for
-        gaps before stitching the text back together in order.
-      </p>
+      <p>{coffeeCorner.pipeline}</p>
       <div className="stack">{coffeeCorner.stack.join(' · ')}</div>
       <a href="#projects">
         All projects <ArrowRight size={16} />
@@ -65,7 +59,7 @@ export function CoffeeCorner() {
   );
 }
 
-const github = profile.socials[0].href;
+const { github } = profile.socials;
 
 // Terminal tabs unmount their views. Keep successful results for this page visit.
 let cachedRepos: GitHubRepo[] | undefined;
@@ -77,7 +71,9 @@ export function ProjectGrid() {
   useEffect(() => {
     if (repos) return;
     const controller = new AbortController();
-    fetch('https://api.github.com/users/bfaulk96/repos?sort=pushed&per_page=12', { signal: controller.signal })
+    fetch('https://api.github.com/users/' + github.value + '/repos?sort=pushed&per_page=12', {
+      signal: controller.signal,
+    })
       .then((response) => {
         if (!response.ok) throw new Error('GitHub returned ' + response.status);
         return response.json();
@@ -100,7 +96,7 @@ export function ProjectGrid() {
     <section className="detail">
       <h2>Projects</h2>
       <FeaturedProject />
-      <a className="repo" href={github + '/brandon-web'} target="_blank" rel="noreferrer">
+      <a className="repo" href={github.href + '/brandon-web'} target="_blank" rel="noreferrer">
         <strong>
           brandon-web <ArrowUpRight size={16} />
         </strong>
@@ -138,7 +134,7 @@ export function ProjectGrid() {
           </small>
         </a>
       ))}
-      <a href={github + '?tab=repositories'} target="_blank" rel="noreferrer">
+      <a href={github.href + '?tab=repositories'} target="_blank" rel="noreferrer">
         All GitHub repositories <ArrowUpRight size={16} />
       </a>
     </section>

@@ -1,7 +1,17 @@
 import profileImage from '../profile-pic.jpg';
 import resumePdf from '../assets/files/resume.pdf';
 
+const githubUsername = 'bfaulk96';
+const coreStack = ['TypeScript', 'React', 'Node.js', 'Go', 'AWS'];
+
 export const profile = {
+  experience: '8+ years',
+  education: {
+    degree: 'B.S. in Computer Science',
+    minor: 'Mathematics',
+    school: 'Southern Illinois University Edwardsville',
+    year: 2018,
+  },
   name: 'Brandon Faulkner',
   title: 'Senior UI Software Engineer',
   company: 'SpecterOps',
@@ -10,13 +20,18 @@ export const profile = {
   email: 'brandon.faulkner.dev@gmail.com',
   profileImage,
   resumePdf,
-  socials: [
-    { label: 'GitHub', value: 'bfaulk96', href: 'https://github.com/bfaulk96' },
-    { label: 'LinkedIn', value: 'Brandon Faulkner', href: 'https://www.linkedin.com/in/brandon-faulkner-10836276/' },
-    { label: 'Twitter', value: 'BFaulk96', href: 'https://twitter.com/BFaulk96' },
-    { label: 'Facebook', value: 'Brandon Faulkner', href: 'https://www.facebook.com/monstro222' },
-  ],
-  skills: ['TypeScript', 'React', 'Node.js', 'Go', 'Python', 'Angular', 'AWS', 'OpenSearch', 'Docker', 'Kubernetes'],
+  socials: {
+    github: { label: 'GitHub', value: githubUsername, href: 'https://github.com/' + githubUsername },
+    linkedin: {
+      label: 'LinkedIn',
+      value: 'Brandon Faulkner',
+      href: 'https://www.linkedin.com/in/brandon-faulkner-10836276/',
+    },
+    twitter: { label: 'Twitter', value: 'BFaulk96', href: 'https://twitter.com/BFaulk96' },
+    facebook: { label: 'Facebook', value: 'Brandon Faulkner', href: 'https://www.facebook.com/monstro222' },
+  },
+  coreStack,
+  skills: [...coreStack, 'Python', 'Angular', 'OpenSearch', 'Docker', 'Kubernetes'],
 };
 
 export const experiences = [
@@ -50,6 +65,10 @@ export const experiences = [
 export const coffeeCorner = {
   name: "Brandon's Coffee Corner",
   description: 'A searchable transcript library for the Ghostrunners podcast.',
+  overview:
+    'Remember the joke but forget the episode? I built a search engine for the Ghostrunners podcast. Pick a result to jump to the highlighted passage in the transcript.',
+  pipeline:
+    'My Python pipeline splits audio into six-minute chunks with FFmpeg, transcribes them in parallel and checks for gaps before stitching the text back together in order.',
   href: 'https://brandons-coffee-corner.com/',
   stack: ['React', 'TypeScript', 'Python', 'FFmpeg', 'MongoDB'],
 };

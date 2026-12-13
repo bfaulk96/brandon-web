@@ -1,5 +1,6 @@
 import { Check, Coffee } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useMenuDismiss } from './useMenuDismiss';
 
 export const themes = ['Mocha', 'Matcha', 'Chai'] as const;
 export type Theme = (typeof themes)[number];
@@ -7,46 +8,16 @@ export type Theme = (typeof themes)[number];
 export function ThemeSwitcher({ theme, onChange }: { theme: Theme; onChange: (theme: Theme) => void }) {
   const [open, setOpen] = useState(false);
   const picker = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
+  const { close, onKeyDown } = useMenuDismiss(picker, open, () => setOpen(false));
 
   useEffect(() => {
-    if (!open) return;
-    function dismiss(event: Event) {
-      if (!picker.current?.contains(event.target as Node)) setOpen(false);
-    }
-    document.addEventListener('pointerdown', dismiss);
-    document.addEventListener('focusin', dismiss);
-    picker.current?.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus({ preventScroll: true });
-    return () => {
-      document.removeEventListener('pointerdown', dismiss);
-      document.removeEventListener('focusin', dismiss);
-    };
+    if (open) picker.current?.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus({ preventScroll: true });
   }, [open]);
-
-  function close() {
-    setOpen(false);
-    trigger.current?.focus({ preventScroll: true });
-  }
 
   const label = `Switch theme (currently ${theme})`;
   return (
-    <div
-      role="group"
-      className="theme-picker"
-      ref={picker}
-      onKeyDown={(event) => {
-        if (open && event.key === 'Escape') {
-          event.stopPropagation();
-          close();
-        }
-      }}>
-      <button
-        type="button"
-        ref={trigger}
-        title={label}
-        aria-label={label}
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}>
+    <div role="group" className="theme-picker" ref={picker} onKeyDown={onKeyDown}>
+      <button type="button" title={label} aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)}>
         <Coffee size={17} />
       </button>
       {open && (

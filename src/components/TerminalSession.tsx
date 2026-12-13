@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowUpRight, Mail, Search } from 'lucide-react';
+import { ArrowLeft, Search } from 'lucide-react';
 import {
   useEffect,
   useImperativeHandle,
@@ -9,9 +9,11 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
+import { commands, completions, completeCommand, commandName, previousCommand } from '../terminal/commands';
 import { grepPhrase } from '../terminal/grep';
-import { experiences, profile } from '../data/profile';
-import type { Panel, Secret, ViewMode } from '../types';
+import { Bio, Contact, Experience, Role, Shortcuts } from './PortfolioViews';
+import { profile } from '../data/profile';
+import { secrets, type Panel, type Secret, type ViewMode } from '../types';
 import { Modal } from './Modal';
 import { CoffeeCorner, FeaturedProject, ProjectGrid, transcriptSearch } from './ProjectGrid';
 
@@ -32,51 +34,6 @@ type SessionProps = {
   openPanel: (panel: Panel | null) => void;
 };
 
-const commands = [
-  ['projects', 'Browse projects and GitHub repos'],
-  ['experience', 'See work history and skills'],
-  ['resume', 'Open résumé PDF ↗'],
-  ['contact', 'Email and social profiles'],
-  ['cat featured.md', 'Explore Brandon’s Coffee Corner'],
-  ['grep coffee', 'Search Ghostrunners for “coffee” ↗'],
-  ['bio', 'Read a short introduction'],
-  ['whoami', 'Show name and role'],
-  ['social_media', 'List social profiles'],
-  ['home', 'Return to the welcome screen'],
-  ['ls', 'List shortcuts'],
-  ['pwd', 'Print the current directory'],
-  ['history', 'Show commands from this tab'],
-  ['ls -a', 'Reveal hidden commands'],
-  ['secrets', 'Show hidden command clues'],
-  ['clear', 'Clear the terminal'],
-  ['!!', 'Repeat the last command'],
-  ['help', 'Show all commands'],
-];
-const aliases: Record<string, string> = {
-  cd: 'home',
-  'cd projects': 'projects',
-  'cd experience': 'experience',
-  'cd contact': 'contact',
-  'cd coffee-corner': 'cat featured.md',
-  'resume.pdf': 'resume',
-  about: 'bio',
-  jobs: 'experience',
-  repos: 'projects',
-  social: 'social_media',
-  'cd ..': 'home',
-  'cd ~': 'home',
-  featured: 'cat featured.md',
-  ghostrunners: 'cat featured.md',
-};
-const completions = [
-  ...commands.map(([name]) => (name === 'grep coffee' ? 'grep ' : name)),
-  ...Object.keys(aliases),
-  'coffee',
-  'cat',
-  'ghost',
-  'sudo hire brandon',
-];
-
 function Prompt({ children, view = 'home' }: { children?: ReactNode; view?: ViewMode }) {
   return (
     <div className="prompt">
@@ -86,121 +43,6 @@ function Prompt({ children, view = 'home' }: { children?: ReactNode; view?: View
       </span>
       {children && <span className="typed">{children}</span>}
     </div>
-  );
-}
-
-function Bio({ heading = false }: { heading?: boolean }) {
-  return (
-    <dl className="bio">
-      <div>
-        <dt>Name</dt>
-        <dd>{heading ? <h1>{profile.name}</h1> : <strong>{profile.name}</strong>}</dd>
-      </div>
-      <div>
-        <dt>Role</dt>
-        <dd>{profile.title}</dd>
-      </div>
-      <div>
-        <dt>Company</dt>
-        <dd>
-          <a href={profile.companyUrl} target="_blank" rel="noreferrer">
-            {profile.company} <ArrowUpRight size={15} />
-          </a>
-        </dd>
-      </div>
-      <div>
-        <dt>Experience</dt>
-        <dd>8+ years</dd>
-      </div>
-      <div>
-        <dt>Education</dt>
-        <dd>B.S. in Computer Science</dd>
-      </div>
-      <div>
-        <dt>Core stack</dt>
-        <dd>{profile.skills.slice(0, 4).join(', ')}, AWS</dd>
-      </div>
-    </dl>
-  );
-}
-
-function Role() {
-  return (
-    <div className="role">
-      {profile.title} at{' '}
-      <a href={profile.companyUrl} target="_blank" rel="noreferrer">
-        {profile.company}
-        <ArrowUpRight size={16} />
-      </a>
-    </div>
-  );
-}
-
-function Shortcuts() {
-  return (
-    <nav aria-label="Portfolio" className="shortcuts">
-      <a href="#projects">projects</a>
-      <a href="#experience">experience</a>
-      <a href={profile.resumePdf} target="_blank" rel="noreferrer">
-        resume.pdf <ArrowUpRight size={15} />
-      </a>
-      <a href="#contact">contact</a>
-    </nav>
-  );
-}
-
-function Experience() {
-  return (
-    <section className="detail">
-      <div className="page-heading">
-        <h2>Experience</h2>
-        <a href={profile.resumePdf} target="_blank" rel="noreferrer">
-          Résumé PDF <ArrowUpRight size={16} />
-        </a>
-      </div>
-      <article className="job">
-        <Role />
-        <small>Current</small>
-      </article>
-      {experiences.map((job) => (
-        <article className="job" key={job.company}>
-          <strong>{job.company}</strong>
-          <small>{job.period}</small>
-          <span>{job.role}</span>
-          <p>{job.summary}</p>
-        </article>
-      ))}
-      <h3>Skills</h3>
-      <p>{profile.skills.join(' · ')}</p>
-      <h3>Education</h3>
-      <p>
-        BS in Computer Science, minor in Mathematics
-        <br />
-        Southern Illinois University Edwardsville · 2018
-      </p>
-    </section>
-  );
-}
-
-function Contact() {
-  return (
-    <section className="detail">
-      <h2>Contact</h2>
-      <a className="repo" href={'mailto:' + profile.email}>
-        <strong>
-          Email <Mail size={16} />
-        </strong>
-        {profile.email}
-      </a>
-      {profile.socials.map((item) => (
-        <a className="repo" key={item.label} href={item.href} target="_blank" rel="noreferrer">
-          <strong>
-            {item.label} <ArrowUpRight size={16} />
-          </strong>
-          {item.value}
-        </a>
-      ))}
-    </section>
   );
 }
 
@@ -298,23 +140,18 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
   }));
 
   function run(raw: string) {
-    const command = raw.trim() === '!!' ? (history.current.at(-1) ?? '!!') : raw.trim();
+    const command = raw.trim() === '!!' ? (previousCommand(history.current, panel === 'help') ?? '!!') : raw.trim();
     if (!command) return;
     if (command !== '!!') history.current.push(command);
     position.current = history.current.length;
     setInput('');
     openPanel(null);
-    const query = grepPhrase(command);
-    if (query !== undefined) {
-      window.open(transcriptSearch(query), '_blank', 'noreferrer');
+    const name = commandName(command);
+    const secret = secrets.find((item) => item.command === name);
+    if (secret) {
+      discover(secret.command);
       return;
     }
-    const lower = command
-      .toLowerCase()
-      .replace(/^cd\s+(?:~\/|\.\/)?/, 'cd ')
-      .replace(/\/$/, '')
-      .trim();
-    const name = Object.hasOwn(aliases, lower) ? aliases[lower] : lower;
     let output: ReactNode;
 
     switch (name) {
@@ -339,18 +176,19 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
       case 'resume':
         window.open(profile.resumePdf, '_blank', 'noreferrer');
         return;
-      case 'cat':
-      case 'ghost':
-      case 'coffee':
-        discover(name);
-        return;
-      case 'grep':
+      case 'grep': {
+        const query = grepPhrase(command);
+        if (query) {
+          window.open(transcriptSearch(query), '_blank', 'noreferrer');
+          return;
+        }
         output = (
           <span>
             Search the Ghostrunners library with <code>grep your phrase</code>.
           </span>
         );
         break;
+      }
       case 'pwd':
         output = '/home/brandon' + (view === 'home' ? '' : '/' + view);
         break;
@@ -385,7 +223,7 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
       case 'social_media':
         output = (
           <div className="command-links">
-            {profile.socials.map((item) => (
+            {Object.values(profile.socials).map((item) => (
               <a key={item.label} href={item.href} target="_blank" rel="noreferrer">
                 {item.label} ↗
               </a>
@@ -428,8 +266,8 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
       position.current = Math.max(0, Math.min(list.length, position.current + (event.key === 'ArrowUp' ? -1 : 1)));
       setInput(list[position.current] ?? draft.current);
     } else if (event.key === 'Tab' && !event.shiftKey && input) {
-      const match = completions.find((item) => item.startsWith(input.toLowerCase()));
-      if (match && !completions.includes(input)) {
+      const match = completeCommand(input);
+      if (match) {
         event.preventDefault();
         setInput(match);
       }

@@ -1,4 +1,10 @@
 export const views = ['home', 'experience', 'projects', 'coffee-corner', 'contact'] as const;
 export type ViewMode = (typeof views)[number];
-export type Secret = 'cat' | 'coffee' | 'ghost';
+export const secrets = [
+  { command: 'cat', hint: 'Someone is sleeping on the job.', name: 'Cat nap' },
+  { command: 'coffee', hint: 'Order a drink at the prompt.', name: 'Coffee shop' },
+  { command: 'ghost', hint: 'What’s running in Ghostrunners?', name: 'Ghost Run' },
+] as const;
+
+export type Secret = (typeof secrets)[number]['command'];
 export type Panel = 'help' | 'secrets' | 'coffee' | 'ghost';
