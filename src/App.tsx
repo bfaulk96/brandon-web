@@ -1,23 +1,19 @@
-import { Mail, MapPin, Terminal } from 'lucide-react';
+import { FileText, Mail, MapPin, SquareTerminal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { GitHubIcon, LinkedInIcon } from './components/BrandIcons';
 import { GhostRun } from './components/GhostRun';
 import { Modal } from './components/Modal';
-import { Ghost, Mug } from './components/PixelArt';
+import { Cat, Mug } from './components/PixelArt';
 import { Sound } from './components/Sound';
 import { TerminalWindow } from './components/TerminalWindow';
 import { profile } from './data/profile';
-import { views, type ViewMode, type Secret, type Panel } from './types';
+import { type Secret, type Panel } from './types';
 
 const secrets = [
   { command: 'cat', hint: 'Someone is sleeping on the job.', name: 'Cat nap' },
   { command: 'coffee', hint: 'Order a drink at the prompt.', name: 'Coffee shop' },
   { command: 'ghost', hint: 'What’s running in Ghostrunners?', name: 'Ghost Run' },
 ] as const;
-
-function currentView(): ViewMode {
-  return views.find((view) => view === location.hash.slice(1)) ?? 'home';
-}
 
 const clock = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/Kentucky/Louisville',
@@ -43,9 +39,8 @@ function LocalTime() {
 }
 
 export default function App() {
-  const [view, setView] = useState(currentView);
-  const [hidden, setHidden] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
+  const [minimized, setMinimized] = useState(false);
   const [theme, setTheme] = useState('Mocha');
   const [awake, setAwake] = useState(false);
   const [found, setFound] = useState(() => {
@@ -55,30 +50,6 @@ export default function App() {
       return [];
     }
   });
-
-  useEffect(() => {
-    function navigate() {
-      setView(currentView());
-      setHidden(false);
-      setPanel(null);
-    }
-    function shortcuts(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        setHidden(false);
-        setPanel((current) => (current === 'help' ? null : 'help'));
-      } else if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
-        if (hidden) setHidden(false);
-        else if (view !== 'home') location.hash = 'home';
-      }
-    }
-    window.addEventListener('hashchange', navigate);
-    window.addEventListener('keydown', shortcuts);
-    return () => {
-      window.removeEventListener('hashchange', navigate);
-      window.removeEventListener('keydown', shortcuts);
-    };
-  }, [hidden, view]);
 
   useEffect(() => {
     if (!awake) return;
@@ -93,45 +64,40 @@ export default function App() {
     } catch {
       /* Session-only discovery in private browsing. */
     }
-    if (command === 'cat') {
-      setAwake(true);
-      setPanel(null);
-      setHidden(false);
-      if (view !== 'home') location.hash = 'home';
-    } else setPanel(command);
+    setAwake(false);
+    setPanel(command);
   }
 
   return (
     <div className="desktop" data-theme={theme}>
-      <div className="landscape" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </div>
       <header className="top-bar">
-        <a href="#home" className="brand" onClick={() => setHidden(false)}>
-          <Terminal strokeWidth={3} />
-          brandon.sh
+        <a href="#home" className="brand" onClick={() => setMinimized(false)}>
+          <img src={profile.profileImage} alt="" />
+          {profile.name}
         </a>
-        <nav aria-label="Social links">
+        <nav aria-label="Contact and résumé">
           <a href={profile.socials[0].href} target="_blank" rel="noreferrer" aria-label="GitHub">
-            <GitHubIcon />
+            <GitHubIcon size={18} />
+            <span>GitHub</span>
           </a>
           <a href={profile.socials[1].href} target="_blank" rel="noreferrer" aria-label="LinkedIn">
-            <LinkedInIcon />
+            <LinkedInIcon size={18} />
+            <span>LinkedIn</span>
           </a>
           <a href={'mailto:' + profile.email} aria-label="Email Brandon">
-            <Mail />
+            <Mail size={19} />
+            <span>Email</span>
           </a>
-          <Sound />
+          <a className="resume" href={profile.resumePdf} target="_blank" rel="noreferrer" aria-label="Résumé PDF">
+            <FileText size={17} />
+            <span>Résumé</span>
+          </a>
         </nav>
       </header>
       <main>
         <TerminalWindow
-          view={view}
-          hidden={hidden}
-          onHide={setHidden}
-          awake={awake}
+          minimized={minimized}
+          setMinimized={setMinimized}
           discover={discover}
           panel={panel}
           openPanel={setPanel}
@@ -139,13 +105,16 @@ export default function App() {
       </main>
       <footer className="desktop-footer">
         <LocalTime />
-        <button type="button" onClick={() => setPanel('secrets')}>
-          <Ghost />
-          Secrets {found.length}/{secrets.length}
-        </button>
+        <div>
+          <Sound />
+          <button type="button" onClick={() => setPanel('help')}>
+            <SquareTerminal size={17} />
+            Command palette <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>
+          </button>
+        </div>
       </footer>
       {panel === 'secrets' && (
-        <Modal title="Hidden commands" onClose={() => setPanel(null)}>
+        <Modal title={`Hidden commands (${found.length}/${secrets.length})`} onClose={() => setPanel(null)}>
           <p>
             Try these clues at the prompt. Type <code>ls -a</code> for a hint.
           </p>
@@ -160,6 +129,11 @@ export default function App() {
               </div>
             ),
           )}
+        </Modal>
+      )}
+      {panel === 'cat' && (
+        <Modal title="Cat nap" onClose={() => setPanel(null)}>
+          <Cat awake={awake} onPet={() => setAwake(true)} />
         </Modal>
       )}
       {panel === 'ghost' && (

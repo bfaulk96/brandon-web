@@ -4,7 +4,7 @@ Personal portfolio site for Brandon Faulkner. The current version is a React/Vit
 
 ## Terminal
 
-Type `help` or press ⌘K / Ctrl+K to search commands. Tab completes a command, ↑ and ↓ recall earlier input, and `!!` repeats the last command. Try `ls -a` for hidden commands.
+Type `help` or press ⌘K / Ctrl+K to search commands. Tab completes a command, ↑ and ↓ recall earlier input, and `!!` repeats the last command. Each terminal tab keeps its own command history, draft input and current page. Use `cd projects`, `cd experience` and `cd ~` to navigate. Try `secrets` for hints or `ls -a` to list all commands.
 
 The portfolio uses hash links so `#projects`, `#coffee-corner`, `#experience` and `#contact` work on static hosting. The `grep` command opens a search in the Ghostrunners transcript library in a new tab. For example, try `grep coffee`.
 

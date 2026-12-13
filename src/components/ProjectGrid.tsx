@@ -1,7 +1,6 @@
 import { ArrowRight, ArrowUpRight, GitFork, Star } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { coffeeCorner, profile } from '../data/profile';
-import { Mug } from './PixelArt';
 
 type GitHubRepo = {
   name: string;
@@ -16,12 +15,12 @@ type GitHubRepo = {
 export function FeaturedProject() {
   return (
     <a className="featured" href="#coffee-corner">
-      <Mug />
       <span>
-        <strong>{coffeeCorner.name}</strong>
+        <strong>
+          {coffeeCorner.name} <ArrowRight size={17} />
+        </strong>
         <span>{coffeeCorner.description}</span>
       </span>
-      <ArrowRight size={20} />
     </a>
   );
 }
@@ -36,7 +35,6 @@ export function CoffeeCorner() {
   return (
     <article className="detail">
       <div className="page-heading">
-        <Mug />
         <h2>{coffeeCorner.name}</h2>
       </div>
       <p>

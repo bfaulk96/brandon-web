@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import '@fontsource/jersey-10/latin.css';
-import '@fontsource-variable/jetbrains-mono';
+import '@fontsource-variable/cascadia-mono';
 import './styles.css';
 
 createRoot(document.getElementById('root')!).render(
