@@ -3,10 +3,13 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { profile } from '../data/profile';
 import { views, type ViewMode, type Panel, type Secret } from '../types';
 import { TerminalSession, type SessionControls } from './TerminalSession';
+import { edges, useWindowFrame } from './useWindowFrame';
+import { DesktopRunner } from './DesktopRunner';
 import { WindowMenu } from './WindowMenu';
 
 type Props = {
   cat: ReactNode;
+  runner: boolean;
   minimized: boolean;
   setMinimized: (minimized: boolean) => void;
   discover: (secret: Secret) => void;
@@ -18,10 +21,25 @@ function currentView(): ViewMode {
   return views.find((view) => view === location.hash.slice(1)) ?? 'home';
 }
 
-export function TerminalWindow({ cat, panel, openPanel, discover, minimized, setMinimized }: Props) {
+export function TerminalWindow({ cat, runner, panel, openPanel, discover, minimized, setMinimized }: Props) {
   const [tabs, setTabs] = useState(() => [{ id: 0, view: currentView() }]);
   const [active, setActive] = useState(0);
   const [expanded, setExpanded] = useState(false);
+  const [wide, setWide] = useState(() => matchMedia('(min-width: 1150px) and (min-aspect-ratio: 3/2)').matches);
+  useEffect(() => {
+    const media = matchMedia('(min-width: 1150px) and (min-aspect-ratio: 3/2)');
+    const change = () => setWide(media.matches);
+    media.addEventListener('change', change);
+    return () => media.removeEventListener('change', change);
+  }, []);
+  const onHill = wide && !expanded;
+  const pets = (
+    <>
+      {cat}
+      {runner && <DesktopRunner cat={!!cat} onHill={onHill} />}
+    </>
+  );
+  const frame = useWindowFrame(expanded);
   const session = useRef<SessionControls>(null);
   const nextId = useRef(1);
   const tabStrip = useRef<HTMLDivElement>(null);
@@ -36,6 +54,7 @@ export function TerminalWindow({ cat, panel, openPanel, discover, minimized, set
       openPanel(null);
     }
     function shortcuts(event: KeyboardEvent) {
+      if (event.defaultPrevented || (panel && panel !== 'help')) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         openPanel(panel === 'help' ? null : 'help');
@@ -78,6 +97,7 @@ export function TerminalWindow({ cat, panel, openPanel, discover, minimized, set
     setTabs([tab]);
     select(tab);
     setMinimized(true);
+    frame.reset();
     setExpanded(false);
   }
 
@@ -90,6 +110,7 @@ export function TerminalWindow({ cat, panel, openPanel, discover, minimized, set
 
   return (
     <>
+      {onHill && pets}
       {hidden && (
         <section className="identity">
           <img src={profile.profileImage} alt="" />
@@ -109,11 +130,13 @@ export function TerminalWindow({ cat, panel, openPanel, discover, minimized, set
         </section>
       )}
       <section
+        {...frame.props}
         hidden={hidden}
         className={'window' + (expanded ? ' expanded' : '') + (view !== 'home' ? ' detail-window' : '')}
         aria-label="Interactive terminal portfolio">
         <header
           className="title-bar"
+          onPointerDown={(event) => frame.start(event)}
           onDoubleClick={(event) => {
             if (event.target === event.currentTarget) setExpanded(!expanded);
           }}>
@@ -121,6 +144,12 @@ export function TerminalWindow({ cat, panel, openPanel, discover, minimized, set
             menus={{
               File: [
                 ['New tab', newTab],
+                [
+                  'Open files',
+                  () => {
+                    location.hash = 'files';
+                  },
+                ],
                 ['Open résumé PDF', () => window.open(profile.resumePdf, '_blank', 'noreferrer')],
                 ['Close tab', () => closeTab(active)],
                 ['Close window', closeWindow],
@@ -132,6 +161,13 @@ export function TerminalWindow({ cat, panel, openPanel, discover, minimized, set
                 ['Clear terminal', () => session.current?.clear()],
               ],
               View: [
+                [
+                  'Reset window',
+                  () => {
+                    frame.reset();
+                    setExpanded(false);
+                  },
+                ],
                 ['Home', () => session.current?.home()],
                 [
                   'Projects',
@@ -191,8 +227,17 @@ export function TerminalWindow({ cat, panel, openPanel, discover, minimized, set
           <button title="New tab" aria-label="New tab" onClick={newTab}>
             <Plus size={17} />
           </button>
-          {cat}
+          {!onHill && pets}
         </div>
+        {!expanded &&
+          edges.map((edge) => (
+            <span
+              key={edge}
+              className={'resize ' + edge}
+              aria-hidden="true"
+              onPointerDown={(event) => frame.start(event, edge)}
+            />
+          ))}
         {tabs.map((tab) => (
           <TerminalSession
             key={tab.id}

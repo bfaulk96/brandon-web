@@ -71,8 +71,13 @@ function Arm({ swing, near }: { swing: number; near: boolean }) {
 }
 
 // Redrawn from the supplied Ghostrunners artwork with separate, articulated limbs.
-export function GhostRunner({ run }: { run: Run | null }) {
-  const phase = run?.phase ?? 0;
+export function GhostRunner({
+  run,
+  phase = run?.phase ?? 0,
+}: {
+  run: Pick<Run, 'phase' | 'jumps' | 'y' | 'velocity'> | null;
+  phase?: number;
+}) {
   let front = groundFoot(phase);
   let rear = groundFoot(phase + 0.5);
   let swing = Math.cos(2 * Math.PI * phase);

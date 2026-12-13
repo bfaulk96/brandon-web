@@ -2,8 +2,9 @@ import { ArrowLeft, ArrowUpRight, Mail, Search } from 'lucide-react';
 import { useEffect, useImperativeHandle, type Ref, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { experiences, profile } from '../data/profile';
 import type { Panel, Secret, ViewMode } from '../types';
-import { Modal } from './Modal';
-import { CoffeeCorner, FeaturedProject, ProjectGrid, transcriptSearch } from './ProjectGrid';
+import { CareerLog, Neofetch, Help, FileExplorer } from './ShellOutput';
+import { suggest } from '../terminal/suggest';
+import { CoffeeCorner, FeaturedProject, ProjectGrid, TerminalProject, transcriptSearch } from './ProjectGrid';
 
 export type SessionControls = {
   selectCommand: () => void;
@@ -29,6 +30,10 @@ const commands = [
   ['contact', 'Email and social profiles'],
   ['cat featured.md', 'Explore Brandon’s Coffee Corner'],
   ['grep coffee', 'Search Ghostrunners for “coffee” ↗'],
+  ['open .', 'Browse portfolio files'],
+  ['git log', 'Show career history'],
+  ['neofetch', 'Show profile and stack'],
+  ['copy email', 'Copy email address'],
   ['bio', 'Read a short introduction'],
   ['whoami', 'Show name and role'],
   ['social_media', 'List social profiles'],
@@ -40,15 +45,18 @@ const commands = [
   ['secrets', 'Show hidden command clues'],
   ['clear', 'Clear the terminal'],
   ['!!', 'Repeat the last command'],
-  ['help', 'Show all commands'],
+  ['help', 'Show quick help'],
 ];
 const aliases: Record<string, string> = {
   cd: 'home',
   'cd projects': 'projects',
   'cd experience': 'experience',
+  'cd terminal': 'terminal',
+  'cat terminal.md': 'terminal',
   'cd contact': 'contact',
   'cd coffee-corner': 'cat featured.md',
   'resume.pdf': 'resume',
+  files: 'open .',
   about: 'bio',
   jobs: 'experience',
   repos: 'projects',
@@ -64,6 +72,7 @@ const completions = [
   'coffee',
   'cat',
   'ghost',
+  'caffeinate',
   'sudo hire brandon',
 ];
 
@@ -151,6 +160,7 @@ function Experience() {
       <article className="job">
         <Role />
         <small>Current</small>
+        <p>Building user interfaces at SpecterOps. Remind me to update this with what I’ve shipped.</p>
       </article>
       {experiences.map((job) => (
         <article className="job" key={job.company}>
@@ -194,36 +204,86 @@ function Contact() {
   );
 }
 
-function CommandMenu({ run }: { run: (command: string) => void }) {
+function CommandMenu({ run, close }: { run: (command: string) => void; close: () => void }) {
   const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState(0);
+  const menu = useRef<HTMLDivElement>(null);
   const query = search.trim().toLowerCase();
   const matches = commands
     .filter((item) => item.join(' ').toLowerCase().includes(query))
     .sort(([a], [b]) => Number(b.startsWith(query)) - Number(a.startsWith(query)));
+  useEffect(() => {
+    menu.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' });
+  }, [selected, search]);
+
+  useEffect(() => {
+    menu.current?.querySelector('input')?.focus({ preventScroll: true });
+    function outside(event: PointerEvent) {
+      if (
+        !menu.current?.contains(event.target as Node) &&
+        !(event.target as Element).closest('[aria-label="Command palette"]')
+      )
+        close();
+    }
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [close]);
+
   return (
-    <>
-      <label className="search">
-        <Search size={17} />
+    <div className="palette" ref={menu}>
+      <div className="search">
+        <Search size={16} />
         <input
-          data-initial-focus
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="command-options"
+          aria-activedescendant={matches.length ? 'option-' + selected : undefined}
           aria-label="Search commands"
           placeholder="Search commands"
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setSelected(0);
+          }}
           onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.nativeEvent.isComposing && matches.length) run(matches[0][0]);
+            if (event.nativeEvent.isComposing) return;
+            if (
+              event.key === 'Escape' ||
+              event.key === 'Tab' ||
+              ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k')
+            ) {
+              event.preventDefault();
+              event.stopPropagation();
+              close();
+            } else if (matches.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+              event.preventDefault();
+              setSelected((selected + (event.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length);
+            } else if (event.key === 'Enter' && matches.length) run(matches[selected][0]);
           }}
         />
-      </label>
-      {matches.map(([name, detail]) => (
-        <button className="command" key={name} onClick={() => run(name)}>
-          <code>{name}</code>
-          {detail}
+        <button type="button" onClick={close} aria-label="Close command palette">
+          Esc
         </button>
-      ))}
-      {!matches.length && <p>No matching commands.</p>}
-      <p className="keys">Tab completes a command · ↑ ↓ browse history · Esc returns home</p>
-    </>
+      </div>
+      {/* A searchable combobox needs a listbox that can render both command and description. */}
+      {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role */}
+      <div role="listbox" id="command-options" aria-label="Commands">
+        {matches.map(([name, detail], index) => (
+          <button
+            role="option"
+            tabIndex={-1}
+            id={'option-' + index}
+            aria-selected={index === selected}
+            key={name}
+            className="command"
+            onClick={() => run(name)}>
+            <code>{name}</code>
+            <span>{detail}</span>
+          </button>
+        ))}
+        {!matches.length && <p>No matching commands</p>}
+      </div>
+    </div>
   );
 }
 
@@ -310,6 +370,41 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
 
     switch (name) {
       case 'help':
+        output = <Help run={run} palette={() => openPanel('help')} />;
+        break;
+      case 'git log':
+        output = <CareerLog />;
+        break;
+      case 'neofetch':
+        output = <Neofetch />;
+        break;
+      case 'open .':
+        location.hash = 'files';
+        return;
+      case 'copy email': {
+        const report = (copied: boolean) => {
+          pendingOutput.current = true;
+          setEntries((current) => [
+            ...current,
+            {
+              view,
+              command,
+              output: (
+                <span>
+                  {copied ? 'Copied' : 'Select and copy'} <code>{profile.email}</code>
+                </span>
+              ),
+            },
+          ]);
+        };
+        if (!navigator.clipboard) report(false);
+        else
+          navigator.clipboard.writeText(profile.email).then(
+            () => report(true),
+            () => report(false),
+          );
+        return;
+      }
       case 'secrets':
         openPanel(name);
         return;
@@ -319,6 +414,7 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
       case 'clear':
         clear();
         return;
+      case 'terminal':
       case 'projects':
       case 'experience':
       case 'contact':
@@ -330,6 +426,7 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
       case 'resume':
         window.open(profile.resumePdf, '_blank', 'noreferrer');
         return;
+      case 'caffeinate':
       case 'cat':
       case 'ghost':
       case 'coffee':
@@ -395,16 +492,21 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
       case '!!':
         output = 'No previous command.';
         break;
-      default:
-        output = (
-          <>
-            Command not found. Try{' '}
-            <button className="link" onClick={() => run('help')}>
-              help
-            </button>
-            .
-          </>
+      default: {
+        const guess = suggest(
+          lower,
+          commands.map(([name]) => name),
         );
+        output = (
+          <span>
+            Command not found. {guess ? 'Did you mean' : 'Try'}{' '}
+            <button className="link" onClick={() => run(guess ?? 'help')}>
+              {guess ?? 'help'}
+            </button>
+            {guess ? '?' : '.'}
+          </span>
+        );
+      }
     }
     pendingOutput.current = true;
     setEntries((current) => [...current, { view, command, output }]);
@@ -450,6 +552,8 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
             <button type="button" className="back" onClick={home}>
               <ArrowLeft size={16} /> Home
             </button>
+            {view === 'terminal' && <TerminalProject />}
+            {view === 'files' && <FileExplorer />}
             {view === 'projects' && <ProjectGrid />}
             {view === 'coffee-corner' && <CoffeeCorner />}
             {view === 'experience' && <Experience />}
@@ -516,7 +620,7 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
           {!input && (
             <span className="placeholder">
               Type{' '}
-              <button type="button" onClick={() => (cleared ? run('home') : openPanel('help'))}>
+              <button type="button" onClick={() => run(cleared ? 'home' : 'help')}>
                 {cleared ? 'home' : 'help'}
               </button>{' '}
               <span className="hint-tail">{cleared ? 'to return' : 'for commands'}</span>
@@ -530,9 +634,16 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
         )}
       </form>
       {panel === 'help' && (
-        <Modal title="Commands" onClose={() => openPanel(null)}>
-          <CommandMenu run={run} />
-        </Modal>
+        <CommandMenu
+          run={(name) => {
+            field.current?.focus({ preventScroll: true });
+            run(name);
+          }}
+          close={() => {
+            openPanel(null);
+            field.current?.focus({ preventScroll: true });
+          }}
+        />
       )}
     </>
   );
