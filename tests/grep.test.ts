@@ -9,3 +9,10 @@ test('grep preserves slashes, capitalization and spaces in the search phrase', (
   expect(grepPhrase('grep')).toBeUndefined();
   expect(grepPhrase('cd projects/')).toBeUndefined();
 });
+
+test('grep requires a nonblank phrase after removing quotes', () => {
+  expect(grepPhrase('grep ""')).toBeUndefined();
+  expect(grepPhrase("grep '   '")).toBeUndefined();
+  expect(grepPhrase('grep    ')).toBeUndefined();
+  expect(grepPhrase('grep "  Jake  & Brad/  "')).toBe('Jake  & Brad/');
+});

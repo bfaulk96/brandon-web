@@ -2,7 +2,7 @@ import { jumpSpeed, landingPhase, type Run } from '../game/ghostRun';
 
 // Ankle x, ankle y and shoe angle for a full stride in the 120 × 160 viewBox.
 // The foot plants, pushes off, folds back, then swings through to the next step.
-type Foot = [number, number, number];
+type Foot = [ankleX: number, ankleY: number, angle: number];
 const stride: Foot[] = [
   [94, 150, 0],
   [63, 150, 0],

@@ -39,7 +39,7 @@ bun run format
 bun run build
 ```
 
-`bun run check` runs lint, formatting checks, and the production build.
+`bun run check` runs lint, formatting checks, test type-checking, the tests, and the production build.
 
 ## Audio credit
 

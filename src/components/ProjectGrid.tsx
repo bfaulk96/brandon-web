@@ -39,11 +39,8 @@ export function CoffeeCorner() {
       <div className="page-heading">
         <h2>{coffeeCorner.name}</h2>
       </div>
-      <img className="case-cover" src={coffeeCover} alt="Brandon’s Coffee Corner" />
-      <p>
-        Remember the joke but forget the episode? I built a search engine for the Ghostrunners podcast. Pick a result to
-        jump to the highlighted passage in the transcript.
-      </p>
+      <img className="case-cover" src={coffeeCover} alt={coffeeCorner.name} />
+      <p>{coffeeCorner.overview}</p>
       <div className="project-actions">
         <a className="action" href={coffeeCorner.href} target="_blank" rel="noreferrer">
           Visit Coffee Corner <ArrowUpRight size={17} />
@@ -56,15 +53,9 @@ export function CoffeeCorner() {
         Try <code>grep</code> with any phrase below to search the live library.
       </p>
       <h3>From a phrase to a passage</h3>
-      <p>
-        Episode titles rarely contain the line you remember. I show matching transcript excerpts in the results and keep
-        the search terms highlighted when you open an episode, so you can pick up where you left off.
-      </p>
+      <p>{coffeeCorner.search}</p>
       <h3>Transcribing long episodes</h3>
-      <p>
-        My Python pipeline splits audio into six-minute chunks with FFmpeg, transcribes them in parallel and checks for
-        gaps before stitching the text back together in order.
-      </p>
+      <p>{coffeeCorner.pipeline}</p>
       <div className="stack">{coffeeCorner.stack.join(' · ')}</div>
       <a href="#projects">
         All projects <ArrowRight size={16} />
@@ -73,7 +64,7 @@ export function CoffeeCorner() {
   );
 }
 
-const github = profile.socials[0].href;
+const { github } = profile.socials;
 export function TerminalProject() {
   return (
     <article className="detail">
@@ -88,7 +79,7 @@ export function TerminalProject() {
         screen doubles as a working example of three commands.
       </p>
       <div className="project-actions">
-        <a className="action" href={github + '/brandon-web'} target="_blank" rel="noreferrer">
+        <a className="action" href={github.href + '/brandon-web'} target="_blank" rel="noreferrer">
           View source <ArrowUpRight size={16} />
         </a>
         <a href="#files">
@@ -123,7 +114,9 @@ export function ProjectGrid() {
   useEffect(() => {
     if (repos) return;
     const controller = new AbortController();
-    fetch('https://api.github.com/users/bfaulk96/repos?sort=pushed&per_page=12', { signal: controller.signal })
+    fetch('https://api.github.com/users/' + github.value + '/repos?sort=pushed&per_page=12', {
+      signal: controller.signal,
+    })
       .then((response) => {
         if (!response.ok) throw new Error('GitHub returned ' + response.status);
         return response.json();
@@ -194,7 +187,7 @@ export function ProjectGrid() {
           </small>
         </a>
       ))}
-      <a href={github + '?tab=repositories'} target="_blank" rel="noreferrer">
+      <a href={github.href + '?tab=repositories'} target="_blank" rel="noreferrer">
         All GitHub repositories <ArrowUpRight size={16} />
       </a>
     </section>

@@ -1,5 +1,5 @@
 import { ArrowUpRight, RotateCcw } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { GhostRunner } from './GhostRunner';
 import { advance, jump, newRun, runner, type Run } from '../game/ghostRun';
 
@@ -36,11 +36,30 @@ export function GhostRun({ best, onRecord }: { best: number; onRecord: (score: n
       setRun((current) => current && advance(current, dt, random));
       frame = requestAnimationFrame(step);
     }
+    function onJump(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key !== 'ArrowUp' && event.key !== ' ') return;
+      // Keep native Space activation on other controls, including Close.
+      if (event.key === ' ' && event.target instanceof Element && event.target.closest('button,a')) return;
+      event.preventDefault();
+      if (!event.repeat) setRun((current) => current && jump(current));
+    }
     frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
+    window.addEventListener('keydown', onJump);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', onJump);
+    };
   }, [running]);
 
+  // Allow a late jump to land without dismissing the game-over menu.
+  const replayAfter = useRef(0);
+  useLayoutEffect(() => {
+    if (run?.over) replayAfter.current = performance.now() + 450;
+  }, [run?.over]);
+
   function play() {
+    if (performance.now() < replayAfter.current) return;
     if (!running) {
       setPreviousBest(best);
       setRun(newRun());
@@ -73,10 +92,10 @@ export function GhostRun({ best, onRecord }: { best: number; onRecord: (score: n
         {run?.gates.map((g) =>
           g.obstacles.map((o) => (
             <span
-              key={g.id + '-' + o.y}
-              className={o.y ? 'bat' : 'stump'}
+              key={g.id + '-' + o.kind}
+              className={o.kind}
               style={{ left: g.x + '%', bottom: o.y + 'cqw', height: o.height + 'cqw', width: o.width + '%' }}>
-              {o.y > 0 && <Bat />}
+              {o.kind === 'bat' && <Bat />}
             </span>
           )),
         )}

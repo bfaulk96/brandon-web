@@ -1,8 +1,8 @@
 // Coordinates are percentages of the course width, measured from the floor.
 export const runner = { x: 13, width: 7.5, height: 10 };
 export const jumpSpeed = 64;
-const stump = { y: 0, width: 5, height: 6.5 };
-const lowBat = { y: 11, width: 8, height: 6 };
+const stump = { kind: 'stump', y: 0, width: 5, height: 6.5 };
+const lowBat = { kind: 'bat', y: 11, width: 8, height: 6 };
 const highBat = { ...lowBat, y: 24 };
 const patterns = {
   stump: [stump],

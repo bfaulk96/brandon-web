@@ -1,5 +1,5 @@
 import { Copy, Minus, Plus, Square, Terminal, X } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type RefObject, type ReactNode } from 'react';
 import { profile } from '../data/profile';
 import { views, type ViewMode, type Panel, type Secret } from '../types';
 import { TerminalSession, type SessionControls } from './TerminalSession';
@@ -8,6 +8,7 @@ import { DesktopRunner } from './DesktopRunner';
 import { WindowMenu } from './WindowMenu';
 
 type Props = {
+  session: RefObject<SessionControls | null>;
   cat: ReactNode;
   runner: boolean;
   minimized: boolean;
@@ -21,7 +22,7 @@ function currentView(): ViewMode {
   return views.find((view) => view === location.hash.slice(1)) ?? 'home';
 }
 
-export function TerminalWindow({ cat, runner, panel, openPanel, discover, minimized, setMinimized }: Props) {
+export function TerminalWindow({ session, cat, runner, panel, openPanel, discover, minimized, setMinimized }: Props) {
   const [tabs, setTabs] = useState(() => [{ id: 0, view: currentView() }]);
   const [active, setActive] = useState(0);
   const [expanded, setExpanded] = useState(false);
@@ -40,7 +41,6 @@ export function TerminalWindow({ cat, runner, panel, openPanel, discover, minimi
     </>
   );
   const frame = useWindowFrame(expanded);
-  const session = useRef<SessionControls>(null);
   const nextId = useRef(1);
   const tabStrip = useRef<HTMLDivElement>(null);
   const view = tabs.find((tab) => tab.id === active)!.view;
