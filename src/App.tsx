@@ -9,6 +9,18 @@ import { TerminalWindow } from './components/TerminalWindow';
 import { profile } from './data/profile';
 import { type Secret, type Panel } from './types';
 
+const themes = ['Mocha', 'Matcha', 'Chai'] as const;
+const themeKey = 'portfolio:theme';
+
+function savedTheme() {
+  try {
+    const saved = localStorage.getItem(themeKey);
+    return themes.find((theme) => theme === saved) ?? 'Mocha';
+  } catch {
+    return 'Mocha';
+  }
+}
+
 const secrets = [
   { command: 'cat', hint: 'Someone is sleeping on the job.', name: 'Cat nap' },
   { command: 'coffee', hint: 'Order a drink at the prompt.', name: 'Coffee shop' },
@@ -41,7 +53,7 @@ function LocalTime() {
 export default function App() {
   const [panel, setPanel] = useState<Panel | null>(null);
   const [minimized, setMinimized] = useState(false);
-  const [theme, setTheme] = useState('Mocha');
+  const [theme, setTheme] = useState(savedTheme);
   const [awake, setAwake] = useState(false);
   const [found, setFound] = useState(() => {
     try {
@@ -56,6 +68,15 @@ export default function App() {
     const timer = window.setTimeout(() => setAwake(false), 4200);
     return () => window.clearTimeout(timer);
   }, [awake]);
+
+  function chooseTheme(drink: (typeof themes)[number]) {
+    setTheme(drink);
+    try {
+      localStorage.setItem(themeKey, drink);
+    } catch {
+      /* Keep the selected theme for this visit when storage is blocked. */
+    }
+  }
 
   function discover(command: Secret) {
     setFound((current) => (current.includes(command) ? current : [...current, command]));
@@ -145,8 +166,8 @@ export default function App() {
         <Modal title="Coffee shop" onClose={() => setPanel(null)}>
           <p>Pick a drink to change the desktop colors.</p>
           <div className="drinks">
-            {['Mocha', 'Matcha', 'Chai'].map((drink) => (
-              <button key={drink} type="button" aria-pressed={drink === theme} onClick={() => setTheme(drink)}>
+            {themes.map((drink) => (
+              <button key={drink} type="button" aria-pressed={drink === theme} onClick={() => chooseTheme(drink)}>
                 <Mug />
                 {drink}
               </button>
