@@ -1286,6 +1286,14 @@ dialog:has(.trail) {
 }
 
 @media (min-width: 710px) and (min-height: 500px) {
+  .window:not(.expanded) {
+    --resize-width: 6px;
+  }
+  .window:not(.expanded) .terminal {
+    /* Leave the resize grip outside the scrollport without shifting the text. */
+    margin-right: var(--resize-width);
+    padding-right: calc(var(--pad) - var(--resize-width));
+  }
   .window:not(.expanded) .title-bar {
     cursor: move;
   }
@@ -1304,7 +1312,7 @@ dialog:has(.trail) {
   .resize.e,
   .resize.w {
     inset-block: 10px;
-    width: 6px;
+    width: var(--resize-width);
     cursor: ew-resize;
   }
   .resize:is(.nw, .ne, .sw, .se) {

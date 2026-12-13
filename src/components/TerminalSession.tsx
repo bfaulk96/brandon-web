@@ -1,6 +1,7 @@
 import { ArrowLeft, Search } from 'lucide-react';
 import {
   useEffect,
+  useEffectEvent,
   useImperativeHandle,
   useLayoutEffect,
   type Ref,
@@ -155,21 +156,28 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
   const history = useRef<string[]>([]);
   const position = useRef(0);
   const draft = useRef('');
-  const pendingOutput = useRef(false);
+  // Clipboard results can arrive while another tab or view is visible.
+  const pendingOutput = useRef(new Set<ViewMode>());
   const cleared = !welcome && view === 'home';
+  const focusPrompt = useEffectEvent(() => {
+    if (panel !== 'help' && window.matchMedia('(pointer: fine)').matches) {
+      field.current?.focus({ preventScroll: true });
+    }
+  });
   useLayoutEffect(() => {
-    if (active && window.matchMedia('(pointer: fine)').matches) field.current?.focus({ preventScroll: true });
-    if (content.current && !pendingOutput.current) content.current.scrollTop = scrollPositions.current[view] ?? 0;
+    if (active) focusPrompt();
+    if (content.current) content.current.scrollTop = scrollPositions.current[view] ?? 0;
   }, [view, active]);
 
-  useEffect(() => {
-    if (pendingOutput.current && content.current) {
+  useLayoutEffect(() => {
+    if (active && content.current && pendingOutput.current.has(view)) {
       content.current.scrollTop = content.current.scrollHeight;
-      pendingOutput.current = false;
+      pendingOutput.current.delete(view);
     }
-  }, [entries, view]);
+  }, [entries, view, active]);
 
   function clear() {
+    pendingOutput.current.clear();
     scrollPositions.current = {};
     setEntries([]);
     setWelcome(false);
@@ -233,7 +241,7 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
         return;
       case 'copy email': {
         const report = (copied: boolean) => {
-          pendingOutput.current = true;
+          pendingOutput.current.add(view);
           setEntries((current) => [
             ...current,
             {
@@ -358,7 +366,7 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
         );
       }
     }
-    pendingOutput.current = true;
+    pendingOutput.current.add(view);
     setEntries((current) => [...current, { view, command, output }]);
   }
 
