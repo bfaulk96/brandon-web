@@ -18,7 +18,7 @@ export function Mug() {
   );
 }
 
-export type CatMood = 'sleeping' | 'surprised' | 'happy';
+export type CatMood = 'sleeping' | 'surprised' | 'happy' | 'caffeinated';
 
 export function Cat({ mood, soundOn, onPet }: { mood: CatMood; soundOn: boolean; onPet: () => void }) {
   const audio = useRef<HTMLAudioElement>(null);
@@ -43,7 +43,9 @@ export function Cat({ mood, soundOn, onPet }: { mood: CatMood; soundOn: boolean;
   return (
     <button type="button" className="cat" data-mood={mood} aria-label="Pet the cat" onClick={pet}>
       <svg aria-hidden="true" viewBox="0 0 62 42" shapeRendering="crispEdges">
-        {mood === 'surprised' ? (
+        {mood === 'caffeinated' ? (
+          <path fill="#ffce64" d="M18 1h6l-5 6h4l-10 9 3-7h-4z" />
+        ) : mood === 'surprised' ? (
           <path fill="#ffe399" d="M15 2h4v6h-1v3h-2V8h-1zM16 13h2v2h-2z" />
         ) : awake ? (
           <path className="heart" fill="#ff839e" d="M15 5h4v2h2V5h4v2h2v4h-2v2h-2v2h-2v2h-2v-2h-2v-2h-2v-2h-2V7h2z" />
@@ -68,6 +70,7 @@ export function Cat({ mood, soundOn, onPet }: { mood: CatMood; soundOn: boolean;
             fill="#43243a"
             d={awake ? 'M10 26h3v4h-3zM21 26h3v4h-3z' : 'M9 28h1v1h3v-1h1v2H9zM20 28h1v1h3v-1h1v2h-5z'}
           />
+          {mood === 'sleeping' && <path className="yawn" fill="#712f3c" d="M14 31h4v3h-4z" />}
           <path fill="#763942" d="M15 30h3v1h-1v1h-1v-1h-1z" />
           <path fill="#fa8875" d="M8 31h3v1H8zM23 31h3v1h-3z" />
           <path fill="#ffd094" d="M1 30h5v1H1zM2 33h4v1H2zM28 30h5v1h-5zM28 33h4v1h-4z" />

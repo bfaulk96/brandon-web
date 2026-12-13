@@ -1,7 +1,9 @@
 import { ArrowRight, ArrowUpRight, GitFork, Star } from 'lucide-react';
 import { useRepositories } from './useRepositories';
 import { transcriptSearch } from '../terminal/grep';
-import { coffeeCorner, profile } from '../data/profile';
+import coffeeCover from '../assets/coffee-corner.webp';
+import terminalCover from '../assets/portfolio.webp';
+import { coffeeCorner, profile, terminalProject } from '../data/profile';
 
 export function FeaturedProject() {
   return (
@@ -22,6 +24,7 @@ export function CoffeeCorner() {
       <div className="page-heading">
         <h2>{coffeeCorner.name}</h2>
       </div>
+      <img className="case-cover" src={coffeeCover} alt={coffeeCorner.name} />
       <p>{coffeeCorner.overview}</p>
       <div className="project-actions">
         <a className="action" href={coffeeCorner.href} target="_blank" rel="noreferrer">
@@ -34,7 +37,9 @@ export function CoffeeCorner() {
       <p className="tip">
         Try <code>grep</code> with any phrase below to search the live library.
       </p>
-      <h3>How it works</h3>
+      <h3>From a phrase to a passage</h3>
+      <p>{coffeeCorner.search}</p>
+      <h3>Transcribing long episodes</h3>
       <p>{coffeeCorner.pipeline}</p>
       <div className="stack">{coffeeCorner.stack.join(' · ')}</div>
       <a href="#projects">
@@ -45,21 +50,69 @@ export function CoffeeCorner() {
 }
 
 const { github } = profile.socials;
+export function TerminalProject() {
+  return (
+    <article className="detail">
+      <h2>{terminalProject.name}</h2>
+      <img
+        className="case-cover"
+        src={terminalCover}
+        alt="Bash-style portfolio with the bio, shortcuts and featured project visible on launch"
+      />
+      <p>
+        I wanted developers to feel at home at a prompt and everyone else to find my résumé in one click. The first
+        screen doubles as a working example of three commands.
+      </p>
+      <div className="project-actions">
+        <a className="action" href={github.href + '/' + profile.repository} target="_blank" rel="noreferrer">
+          View source <ArrowUpRight size={16} />
+        </a>
+        <a href="#files">
+          Browse files <ArrowRight size={16} />
+        </a>
+      </div>
+      <h3>One URL, independent tabs</h3>
+      <p>
+        Each tab keeps its own command history and unfinished input. The active tab sets the URL, so I can share a
+        project directly without including any private session state.
+      </p>
+      <h3>A game inside the shell</h3>
+      <p>
+        Ghost Run draws the mascot with moving SVG limbs. A separate collision box lets players time a jump without
+        worrying about which foot happens to be in front.
+      </p>
+      <div className="stack">{terminalProject.stack.join(' · ')}</div>
+      <a href="#projects">
+        All projects <ArrowRight size={16} />
+      </a>
+    </article>
+  );
+}
 
 export function ProjectGrid() {
   const { repos, failed, retry } = useRepositories();
   return (
     <section className="detail">
       <h2>Projects</h2>
-      <FeaturedProject />
-      <a className="repo" href={github.href + '/' + profile.repository} target="_blank" rel="noreferrer">
-        <strong>
-          {profile.repository} <ArrowUpRight size={16} />
-        </strong>
-        <span>
-          This terminal, built with React, TypeScript and Vite. Try <code>ls -a</code> to see what’s hidden.
-        </span>
-      </a>
+      <div className="showcase">
+        <a href="#coffee-corner">
+          <img src={coffeeCover} alt="" />
+          <strong>
+            {coffeeCorner.name} <ArrowRight size={16} />
+          </strong>
+          <span>{coffeeCorner.description}</span>
+          <small>{coffeeCorner.stack.join(' · ')}</small>
+        </a>
+        <a href="#terminal">
+          <img src={terminalCover} alt="" />
+          <strong>
+            {terminalProject.name} <ArrowRight size={16} />
+          </strong>
+          <span>A desktop you can explore with a mouse or a shell prompt.</span>
+          <small>{terminalProject.stack.join(' · ')}</small>
+        </a>
+      </div>
+      <h3>More on GitHub</h3>
       {failed ? (
         <p role="status">
           Couldn’t load more repositories from GitHub.{' '}

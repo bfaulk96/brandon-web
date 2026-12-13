@@ -4,9 +4,13 @@ Personal portfolio site for Brandon Faulkner. The current version is a React/Vit
 
 ## Terminal
 
-Type `help` or press ⌘K / Ctrl+K to search commands. Tab completes a command, ↑ and ↓ recall earlier input, and `!!` repeats the last command. Each terminal tab keeps its own command history, draft input and current page. Use `cd projects`, `cd experience` and `cd ~` to navigate. Try `secrets` for hints or `ls -a` to list all commands.
+Type `help` for inline shortcuts or press ⌘K / Ctrl+K to search commands. Use ↑ and ↓ to select a result, Enter to run it, or Escape to return to your draft. At the prompt, Tab completes a command, ↑ and ↓ recall earlier input, and `!!` repeats the last command. Each terminal tab keeps its own command history, draft input and current page.
 
-The portfolio uses hash links so `#projects`, `#coffee-corner`, `#experience` and `#contact` work on static hosting. The `grep` command opens a search in the Ghostrunners transcript library in a new tab. For example, try `grep coffee`.
+Use `open .` to browse files, `git log` for career history, `neofetch` for a profile summary, and `copy email` for the contact address. Try `secrets` for hints or `ls -a` to list commands. The theme starts on Water. Theme choices, discoveries and Ghost Run records are stored in the visitor’s browser.
+
+On larger screens, drag the title bar, resize from an edge or corner, or double-click the title bar to maximize and restore. Select **View → Reset window** to recenter the terminal.
+
+The portfolio uses hash links so `#projects`, `#coffee-corner`, `#terminal`, `#files`, `#experience` and `#contact` work on static hosting. They share one social preview from `public/portfolio.png`. The `grep` command opens a search in the Ghostrunners transcript library in a new tab. For example, try `grep coffee`.
 
 Edit the profile and featured project in `src/data/profile.ts`. Update the static page title and metadata in `index.html` when these change. The downloadable résumé is a separate file in `src/assets/files/resume.pdf`.
 

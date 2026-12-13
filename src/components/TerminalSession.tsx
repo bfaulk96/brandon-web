@@ -1,6 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
 import {
-  useEffect,
+  useEffectEvent,
   useImperativeHandle,
   useLayoutEffect,
   type Ref,
@@ -9,14 +9,16 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
-import { completions, completeCommand, commandName, hireCommand, previousCommand } from '../terminal/commands';
+import { commands, completions, completeCommand, commandName, hireCommand } from '../terminal/commands';
 import { CommandMenu } from './CommandMenu';
 import { grepPhrase, transcriptSearch } from '../terminal/grep';
 import { Bio, Contact, Experience, Role, Shortcuts } from './PortfolioViews';
 import { profile } from '../data/profile';
 import { secrets, type Panel, type Secret, type ViewMode } from '../types';
-import { Modal } from './Modal';
-import { CoffeeCorner, FeaturedProject, ProjectGrid } from './ProjectGrid';
+import { FileExplorer } from './FileExplorer';
+import { CareerLog, Neofetch, Help } from './ShellOutput';
+import { suggest } from '../terminal/suggest';
+import { CoffeeCorner, FeaturedProject, ProjectGrid, TerminalProject } from './ProjectGrid';
 
 export type SessionControls = {
   selectCommand: () => void;
@@ -31,7 +33,7 @@ type SessionProps = {
   view: ViewMode;
   active: boolean;
   discover: (secret: Secret) => void;
-  panel: Panel | null;
+  paletteOpen: boolean;
   openPanel: (panel: Panel | null) => void;
 };
 
@@ -49,7 +51,7 @@ function Prompt({ children, view = 'home' }: { children?: ReactNode; view?: View
 
 type Entry = { view: ViewMode; command: string; output: ReactNode };
 
-export function TerminalSession({ ref, view, active, discover, panel, openPanel }: SessionProps) {
+export function TerminalSession({ ref, view, active, discover, paletteOpen, openPanel }: SessionProps) {
   const [welcome, setWelcome] = useState(true);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [input, setInput] = useState('');
@@ -59,35 +61,43 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
   const history = useRef<string[]>([]);
   const position = useRef(0);
   const draft = useRef('');
-  const pendingOutput = useRef(false);
+  // Clipboard results can arrive while another tab or view is visible.
+  const pendingOutput = useRef(new Set<ViewMode>());
   const cleared = !welcome && view === 'home';
+  function focusPrompt() {
+    if (matchMedia('(pointer: fine)').matches) field.current?.focus({ preventScroll: true });
+  }
+  const focusOnActivation = useEffectEvent(() => {
+    if (!paletteOpen) focusPrompt();
+  });
   useLayoutEffect(() => {
-    if (active && window.matchMedia('(pointer: fine)').matches) field.current?.focus({ preventScroll: true });
-    if (content.current && !pendingOutput.current) content.current.scrollTop = scrollPositions.current[view] ?? 0;
+    if (active) focusOnActivation();
+    if (content.current) content.current.scrollTop = scrollPositions.current[view] ?? 0;
   }, [view, active]);
 
-  useEffect(() => {
-    if (pendingOutput.current && content.current) {
+  useLayoutEffect(() => {
+    if (active && content.current && pendingOutput.current.has(view)) {
       content.current.scrollTop = content.current.scrollHeight;
-      pendingOutput.current = false;
+      pendingOutput.current.delete(view);
     }
-  }, [entries, view]);
+  }, [entries, view, active]);
 
   function clear() {
+    pendingOutput.current.clear();
     scrollPositions.current = {};
     setEntries([]);
     setWelcome(false);
     setInput('');
     position.current = history.current.length;
     if (view !== 'home') location.hash = 'home';
-    field.current?.focus();
+    focusPrompt();
   }
 
   function home() {
     setWelcome(true);
     if (view !== 'home') location.hash = 'home';
     else if (content.current) content.current.scrollTop = 0;
-    field.current?.focus();
+    focusPrompt();
   }
 
   useImperativeHandle(ref, () => ({
@@ -107,8 +117,8 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
     home,
   }));
 
-  function run(raw: string, fromPalette = false) {
-    const command = raw.trim() === '!!' ? (previousCommand(history.current, fromPalette) ?? '!!') : raw.trim();
+  function run(raw: string) {
+    const command = raw.trim() === '!!' ? (history.current.at(-1) ?? '!!') : raw.trim();
     if (!command) return;
     if (command !== '!!') history.current.push(command);
     position.current = history.current.length;
@@ -120,10 +130,40 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
       discover(secret.command);
       return;
     }
+    function append(output: ReactNode) {
+      pendingOutput.current.add(view);
+      setEntries((current) => [...current, { view, command, output }]);
+    }
     let output: ReactNode;
 
     switch (name) {
       case 'help':
+        output = <Help run={run} palette={() => openPanel('palette')} />;
+        break;
+      case 'git log':
+        output = <CareerLog />;
+        break;
+      case 'neofetch':
+        output = <Neofetch />;
+        break;
+      case 'open .':
+        location.hash = 'files';
+        return;
+      case 'copy email': {
+        const report = (copied: boolean) =>
+          append(
+            <span>
+              {copied ? 'Copied' : 'Select and copy'} <code>{profile.email}</code>
+            </span>,
+          );
+        if (!navigator.clipboard) report(false);
+        else
+          navigator.clipboard.writeText(profile.email).then(
+            () => report(true),
+            () => report(false),
+          );
+        return;
+      }
       case 'secrets':
         openPanel(name);
         return;
@@ -133,6 +173,7 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
       case 'clear':
         clear();
         return;
+      case 'terminal':
       case 'projects':
       case 'experience':
       case 'contact':
@@ -212,19 +253,23 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
       case '!!':
         output = 'No previous command.';
         break;
-      default:
-        output = (
-          <>
-            Command not found. Try{' '}
-            <button className="link" onClick={() => run('help')}>
-              help
-            </button>
-            .
-          </>
+      default: {
+        const guess = suggest(
+          name,
+          commands.map(({ name }) => name),
         );
+        output = (
+          <span>
+            Command not found. {guess ? 'Did you mean' : 'Try'}{' '}
+            <button className="link" onClick={() => run(guess ?? 'help')}>
+              {guess ?? 'help'}
+            </button>
+            {guess ? '?' : '.'}
+          </span>
+        );
+      }
     }
-    pendingOutput.current = true;
-    setEntries((current) => [...current, { view, command, output }]);
+    append(output);
   }
 
   function handleKey(event: KeyboardEvent<HTMLInputElement>) {
@@ -250,61 +295,74 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
   if (!active) return null;
   return (
     <>
-      <div
-        className="terminal"
-        ref={content}
-        onScroll={(event) => {
-          scrollPositions.current[view] = event.currentTarget.scrollTop;
-        }}
-        onPointerUp={(event) => {
-          if (
-            event.pointerType === 'mouse' &&
-            !(event.target as Element).closest('button,a') &&
-            !window.getSelection()?.toString()
-          ) {
-            field.current?.focus({ preventScroll: true });
-          }
-        }}>
-        {view !== 'home' ? (
-          <>
-            <button type="button" className="back" onClick={home}>
-              <ArrowLeft size={16} /> Home
-            </button>
-            {view === 'projects' && <ProjectGrid />}
-            {view === 'coffee-corner' && <CoffeeCorner />}
-            {view === 'experience' && <Experience />}
-            {view === 'contact' && <Contact />}
-          </>
-        ) : (
-          <>
-            {welcome && (
-              <div className="welcome">
-                <section>
-                  <Prompt>bio</Prompt>
-                  <Bio heading />
-                </section>
-                <section>
-                  <Prompt>ls</Prompt>
-                  <Shortcuts />
-                </section>
-                <section>
-                  <Prompt>cat featured.md</Prompt>
-                  <FeaturedProject />
-                </section>
-              </div>
-            )}
-          </>
-        )}
-        <div role="log">
-          {entries
-            .filter((entry) => entry.view === view)
-            .map(({ command, output }, i) => (
-              <div className="entry" key={i}>
-                <Prompt view={view}>{command}</Prompt>
-                <div>{output}</div>
-              </div>
-            ))}
+      <div className="transcript">
+        <div
+          className="terminal"
+          ref={content}
+          onScroll={(event) => {
+            scrollPositions.current[view] = event.currentTarget.scrollTop;
+          }}
+          onPointerUp={(event) => {
+            if (
+              event.pointerType === 'mouse' &&
+              !(event.target as Element).closest('button,a') &&
+              !window.getSelection()?.toString()
+            ) {
+              field.current?.focus({ preventScroll: true });
+            }
+          }}>
+          {view !== 'home' ? (
+            <>
+              <button type="button" className="back" onClick={home}>
+                <ArrowLeft size={16} /> Home
+              </button>
+              {view === 'terminal' && <TerminalProject />}
+              {view === 'files' && <FileExplorer />}
+              {view === 'projects' && <ProjectGrid />}
+              {view === 'coffee-corner' && <CoffeeCorner />}
+              {view === 'experience' && <Experience />}
+              {view === 'contact' && <Contact />}
+            </>
+          ) : (
+            <>
+              {welcome && (
+                <div className="welcome">
+                  <section>
+                    <Prompt>bio</Prompt>
+                    <Bio heading />
+                  </section>
+                  <section>
+                    <Prompt>ls</Prompt>
+                    <Shortcuts />
+                  </section>
+                  <section>
+                    <Prompt>cat featured.md</Prompt>
+                    <FeaturedProject />
+                  </section>
+                </div>
+              )}
+            </>
+          )}
+          <div role="log">
+            {entries
+              .filter((entry) => entry.view === view)
+              .map(({ command, output }, i) => (
+                <div className="entry" key={i}>
+                  <Prompt view={view}>{command}</Prompt>
+                  <div>{output}</div>
+                </div>
+              ))}
+          </div>
         </div>
+        {paletteOpen && (
+          <CommandMenu
+            run={(name) => {
+              focusPrompt();
+              run(name);
+            }}
+            close={() => openPanel(null)}
+          />
+        )}
       </div>
       <form
         onSubmit={(event) => {
@@ -336,7 +394,7 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
           {!input && (
             <span className="placeholder">
               Type{' '}
-              <button type="button" onClick={() => (cleared ? run('home') : openPanel('help'))}>
+              <button type="button" onClick={() => run(cleared ? 'home' : 'help')}>
                 {cleared ? 'home' : 'help'}
               </button>{' '}
               <span className="hint-tail">{cleared ? 'to return' : 'for commands'}</span>
@@ -349,11 +407,6 @@ export function TerminalSession({ ref, view, active, discover, panel, openPanel 
           </button>
         )}
       </form>
-      {panel === 'help' && (
-        <Modal title="Commands" onClose={() => openPanel(null)}>
-          <CommandMenu run={(command) => run(command, true)} />
-        </Modal>
-      )}
     </>
   );
 }

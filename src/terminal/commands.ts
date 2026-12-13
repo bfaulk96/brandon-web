@@ -9,7 +9,12 @@ export const commands: Command[] = [
   { name: 'resume', detail: 'Open résumé PDF ↗' },
   { name: 'contact', detail: 'Email and social profiles' },
   { name: 'cat featured.md', detail: 'Explore ' + coffeeCorner.name },
+  { name: 'cat terminal.md', detail: 'Explore the terminal portfolio project' },
   { name: 'grep coffee', detail: 'Search Ghostrunners for “coffee” ↗', completion: 'grep ' },
+  { name: 'open .', detail: 'Browse portfolio files' },
+  { name: 'git log', detail: 'Show career history' },
+  { name: 'neofetch', detail: 'Show profile and stack' },
+  { name: 'copy email', detail: 'Copy email address' },
   { name: 'bio', detail: 'Read a short introduction' },
   { name: 'whoami', detail: 'Show name and role' },
   { name: 'social_media', detail: 'List social profiles' },
@@ -21,15 +26,18 @@ export const commands: Command[] = [
   { name: 'secrets', detail: 'Show hidden command clues' },
   { name: 'clear', detail: 'Clear the terminal' },
   { name: '!!', detail: 'Repeat the last command' },
-  { name: 'help', detail: 'Show all commands' },
+  { name: 'help', detail: 'Show quick help' },
 ];
 const aliases: Record<string, string> = {
   cd: 'home',
   'cd projects': 'projects',
   'cd experience': 'experience',
+  'cd terminal': 'terminal',
+  'cat terminal.md': 'terminal',
   'cd contact': 'contact',
   'cd coffee-corner': 'cat featured.md',
   'resume.pdf': 'resume',
+  files: 'open .',
   about: 'bio',
   jobs: 'experience',
   repos: 'projects',
@@ -41,7 +49,7 @@ const aliases: Record<string, string> = {
 };
 export const completions = [
   ...commands.map(({ name, completion }) => completion ?? name),
-  ...Object.keys(aliases),
+  ...Object.keys(aliases).filter((alias) => !commands.some(({ name }) => name === alias)),
   ...secrets.map(({ command }) => command),
   hireCommand,
 ];
@@ -59,11 +67,4 @@ export function commandName(command: string): string {
     .replace(/\/$/, '')
     .trim();
   return Object.hasOwn(aliases, lower) ? aliases[lower] : lower;
-}
-
-// From the palette, repeating the command that opened it would just reopen it.
-export function previousCommand(history: string[], inPalette: boolean) {
-  let index = history.length - 1;
-  while (inPalette && index >= 0 && commandName(history[index]) === 'help') index--;
-  return history[index];
 }

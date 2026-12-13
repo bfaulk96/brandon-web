@@ -1,6 +1,7 @@
 import { FileText, Mail, MapPin, SquareTerminal } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { GitHubIcon, LinkedInIcon } from './components/BrandIcons';
+import { runnerThreshold } from './components/DesktopRunner';
 import { GhostRun } from './components/GhostRun';
 import { Modal } from './components/Modal';
 import { Cat, Mug, type CatMood } from './components/PixelArt';
@@ -12,11 +13,16 @@ import { readSetting, saveSetting } from './data/storage';
 import { profile } from './data/profile';
 import { secrets, type Secret, type Panel } from './types';
 
-const themeKey = 'portfolio:theme';
+const themeKey = 'portfolio:drink';
+const scoreKey = 'portfolio:ghost-best';
+function savedBest() {
+  const score = Number(readSetting(scoreKey));
+  return Number.isSafeInteger(score) && score > 0 ? score : 0;
+}
 
 function savedTheme() {
   const saved = readSetting(themeKey);
-  return themes.find((theme) => theme === saved) ?? 'Mocha';
+  return themes.find((theme) => theme === saved) ?? 'Water';
 }
 
 const clock = new Intl.DateTimeFormat('en-US', {
@@ -45,22 +51,32 @@ function LocalTime() {
 export default function App() {
   const session = useRef<SessionControls>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
+  const paletteOpen = panel === 'palette';
   const [minimized, setMinimized] = useState(false);
   const [theme, setTheme] = useState(savedTheme);
+  const [best, setBest] = useState(savedBest);
   const [cat, setCat] = useState<{ mood: CatMood } | null>(null);
   const [soundOn, setSoundOn] = useState(false);
   const [found, setFound] = useState(() => {
     return secrets.filter(({ command }) => readSetting('secret:' + command)).map(({ command }) => command);
   });
 
+  const unlocked = found.length === secrets.length;
+  const drinks: readonly Theme[] = unlocked ? themes : themes.filter((drink) => drink !== 'Mocha');
+  const currentTheme = drinks.includes(theme) ? theme : 'Water';
+  function record(score: number) {
+    const next = Math.max(score, savedBest());
+    setBest((current) => Math.max(current, next));
+    saveSetting(scoreKey, String(next));
+  }
   useEffect(() => {
     if (!cat || cat.mood === 'sleeping') return;
-    const timer = window.setTimeout(() => setCat({ mood: 'sleeping' }), 4200);
+    const timer = window.setTimeout(() => setCat({ mood: 'sleeping' }), cat.mood === 'caffeinated' ? 6500 : 4200);
     return () => window.clearTimeout(timer);
   }, [cat]);
 
   function chooseTheme(drink: Theme) {
-    if (cat && drink !== theme) setCat({ mood: 'surprised' });
+    if (cat && drink !== currentTheme) setCat({ mood: 'surprised' });
     setTheme(drink);
     saveSetting(themeKey, drink);
   }
@@ -68,14 +84,17 @@ export default function App() {
   function discover(command: Secret) {
     setFound((current) => (current.includes(command) ? current : [...current, command]));
     saveSetting('secret:' + command, '1');
-    if (command === 'cat') {
+    if (command === 'caffeinate') {
+      setPanel(null);
+      setCat({ mood: 'caffeinated' });
+    } else if (command === 'cat') {
       setPanel(null);
       setCat((current) => (current ? null : { mood: 'sleeping' }));
     } else setPanel(command);
   }
 
   return (
-    <div className="desktop" data-theme={theme}>
+    <div className="desktop" data-theme={currentTheme}>
       <header className="top-bar">
         <a
           href="#home"
@@ -110,6 +129,7 @@ export default function App() {
       <main>
         <TerminalWindow
           session={session}
+          runner={best >= runnerThreshold && panel !== 'ghost'}
           cat={cat && <Cat mood={cat.mood} soundOn={soundOn} onPet={() => setCat({ mood: 'happy' })} />}
           minimized={minimized}
           setMinimized={setMinimized}
@@ -122,8 +142,13 @@ export default function App() {
         <LocalTime />
         <div className="footer-actions">
           <Sound playing={soundOn} onChange={setSoundOn} />
-          {found.includes('coffee') && <ThemeSwitcher theme={theme} onChange={chooseTheme} />}
-          <button type="button" aria-label="Command palette" onClick={() => setPanel('help')}>
+          {found.includes('coffee') && <ThemeSwitcher drinks={drinks} theme={currentTheme} onChange={chooseTheme} />}
+          <button
+            type="button"
+            aria-label="Command palette"
+            aria-expanded={paletteOpen}
+            aria-controls={paletteOpen ? 'command-palette' : undefined}
+            onClick={() => setPanel(paletteOpen ? null : 'palette')}>
             <SquareTerminal size={17} />
             <span>Command palette</span>
             <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>
@@ -133,7 +158,8 @@ export default function App() {
       {panel === 'secrets' && (
         <Modal title={`Hidden commands (${found.length}/${secrets.length})`} onClose={() => setPanel(null)}>
           <p>
-            Try these clues at the prompt. Type <code>ls -a</code> for a hint.
+            Try <code>ls -a</code> for a hint.{' '}
+            {unlocked ? 'Mocha is available in the theme picker.' : 'Find all four to unlock a new theme.'}
           </p>
           {secrets.map(({ command, hint, name }) =>
             found.includes(command) ? (
@@ -150,15 +176,20 @@ export default function App() {
       )}
       {panel === 'ghost' && (
         <Modal title="Ghost Run" onClose={() => setPanel(null)}>
-          <GhostRun />
+          <GhostRun best={best} onRecord={record} />
         </Modal>
       )}
       {panel === 'coffee' && (
         <Modal title="Coffee shop" onClose={() => setPanel(null)}>
           <p>Pick a drink to change the desktop colors.</p>
           <div className="drinks">
-            {themes.map((drink) => (
-              <button key={drink} type="button" aria-pressed={drink === theme} onClick={() => chooseTheme(drink)}>
+            {drinks.map((drink) => (
+              <button
+                key={drink}
+                data-drink={drink}
+                type="button"
+                aria-pressed={drink === currentTheme}
+                onClick={() => chooseTheme(drink)}>
                 <Mug />
                 {drink}
               </button>

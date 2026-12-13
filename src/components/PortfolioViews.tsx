@@ -73,6 +73,7 @@ export function Experience() {
       <article className="job">
         <Role />
         <small>Current</small>
+        <p>{profile.roleSummary}</p>
       </article>
       {experiences.map((job) => (
         <article className="job" key={job.company}>

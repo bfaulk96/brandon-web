@@ -19,9 +19,14 @@ function Bat() {
   );
 }
 
-export function GhostRun() {
+export function GhostRun({ best, onRecord }: { best: number; onRecord: (score: number) => void }) {
   const [run, setRun] = useState<Run | null>(null);
-  const [best, setBest] = useState(0);
+  const [previousBest, setPreviousBest] = useState(best);
+  const score = run?.score ?? 0;
+  const newRecord = score > previousBest;
+  useEffect(() => {
+    if (score > best) onRecord(score);
+  }, [best, score, onRecord]);
   const running = run !== null && !run.over;
 
   useEffect(() => {
@@ -60,7 +65,7 @@ export function GhostRun() {
   function play() {
     if (performance.now() < replayAfter.current) return;
     if (!running) {
-      setBest(Math.max(best, run?.score ?? 0));
+      setPreviousBest(best);
       setRun(newRun());
     } else setRun((current) => current && jump(current));
   }
@@ -70,7 +75,10 @@ export function GhostRun() {
       <p>Tap or press Space to jump. Jump again in midair to go higher. Clear the stumps and avoid the bats.</p>
       <div className="run-stats">
         <span>
-          Score {run?.score ?? 0} · Best {Math.max(best, run?.score ?? 0)}
+          Score {score} ·{' '}
+          <span className={newRecord ? 'record' : undefined}>
+            {newRecord ? 'New best' : 'Best'} {Math.max(best, score)}
+          </span>
         </span>
         <span>Jumps {2 - (run?.jumps ?? 0)}/2</span>
       </div>

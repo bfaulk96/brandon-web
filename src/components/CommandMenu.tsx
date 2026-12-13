@@ -1,36 +1,91 @@
 import { Search } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useMenuDismiss } from './useMenuDismiss';
 import { commands } from '../terminal/commands';
 
-export function CommandMenu({ run }: { run: (command: string) => void }) {
+export function CommandMenu({ run, close }: { run: (command: string) => void; close: () => void }) {
   const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState(0);
+  const menu = useRef<HTMLDivElement>(null);
   const query = search.trim().toLowerCase();
   const matches = commands
     .filter(({ name, detail }) => (name + ' ' + detail).toLowerCase().includes(query))
     .sort((a, b) => Number(b.name.startsWith(query)) - Number(a.name.startsWith(query)));
+  useEffect(() => {
+    menu.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' });
+  }, [selected, search]);
+
+  // Remove the outside-focus listener before cleanup restores the opener.
+  useMenuDismiss(menu, true, close);
+  useLayoutEffect(() => {
+    const palette = menu.current!;
+    const opener = document.activeElement;
+    palette.querySelector('input')?.focus({ preventScroll: true });
+    return () => {
+      if (
+        (palette.contains(document.activeElement) || document.activeElement === document.body) &&
+        opener instanceof HTMLElement &&
+        opener.isConnected &&
+        (!(opener instanceof HTMLInputElement) || matchMedia('(pointer: fine)').matches)
+      ) {
+        opener.focus({ preventScroll: true });
+      }
+    };
+  }, []);
+
   return (
-    <>
-      <label className="search">
-        <Search size={17} />
+    <div id="command-palette" className="palette" ref={menu}>
+      <div className="search">
+        <Search size={16} />
         <input
-          data-initial-focus
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="command-options"
+          aria-activedescendant={matches.length ? 'option-' + selected : undefined}
           aria-label="Search commands"
           placeholder="Search commands"
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setSelected(0);
+          }}
           onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.nativeEvent.isComposing && matches.length) run(matches[0].name);
+            if (event.nativeEvent.isComposing) return;
+            if (event.key === 'Tab' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k')) {
+              event.preventDefault();
+              event.stopPropagation();
+              close();
+            } else if (matches.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+              event.preventDefault();
+              setSelected((selected + (event.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length);
+            } else if (event.key === 'Enter' && matches.length) {
+              event.preventDefault();
+              run(matches[selected].name);
+            }
           }}
         />
-      </label>
-      {matches.map(({ name, detail }) => (
-        <button className="command" key={name} onClick={() => run(name)}>
-          <code>{name}</code>
-          {detail}
+        <button type="button" onClick={close} aria-label="Close command palette">
+          Esc
         </button>
-      ))}
-      {!matches.length && <p>No matching commands.</p>}
-      <p className="keys">Tab completes a command · ↑ ↓ browse history · Esc returns home</p>
-    </>
+      </div>
+      {/* A searchable combobox needs a listbox that can render both command and description. */}
+      {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role */}
+      <div role="listbox" id="command-options" aria-label="Commands">
+        {matches.map(({ name, detail }, index) => (
+          <button
+            role="option"
+            tabIndex={-1}
+            id={'option-' + index}
+            aria-selected={index === selected}
+            key={name}
+            className="command"
+            onClick={() => run(name)}>
+            <code>{name}</code>
+            <span>{detail}</span>
+          </button>
+        ))}
+        {!matches.length && <p>No matching commands</p>}
+      </div>
+    </div>
   );
 }

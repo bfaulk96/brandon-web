@@ -20,6 +20,7 @@ export const profile = {
   repository: 'brandon-web',
   title: 'Senior UI Software Engineer',
   company: 'SpecterOps',
+  roleSummary: 'Building user interfaces at SpecterOps. Remind me to update this with what I’ve shipped.',
   companyUrl: 'https://specterops.io/',
   location: 'Louisville, KY',
   timeZone: 'America/Kentucky/Louisville',
@@ -75,8 +76,15 @@ export const coffeeCorner = {
   description: 'A searchable transcript library for the Ghostrunners podcast.',
   overview:
     'Remember the joke but forget the episode? I built a search engine for the Ghostrunners podcast. Pick a result to jump to the highlighted passage in the transcript.',
+  search:
+    'Episode titles rarely contain the line you remember. I show matching transcript excerpts in the results and keep the search terms highlighted when you open an episode, so you can pick up where you left off.',
   pipeline:
     'My Python pipeline splits audio into six-minute chunks with FFmpeg, transcribes them in parallel and checks for gaps before stitching the text back together in order.',
   href: 'https://brandons-coffee-corner.com/',
   stack: ['React', 'TypeScript', 'Python', 'FFmpeg', 'MongoDB'],
+};
+
+export const terminalProject = {
+  name: 'Terminal portfolio',
+  stack: ['React', 'TypeScript', 'SVG', 'Vite'],
 };

@@ -29,7 +29,7 @@ export function jump(run: Run): Run {
 }
 
 // Each half-stride starts at foot contact. A second kick swaps the leading leg.
-export function landingPhase({ phase, jumps }: Run) {
+export function landingPhase({ phase, jumps }: Pick<Run, 'phase' | 'jumps'>) {
   const nearFootForward = phase < 0.25 || phase >= 0.75;
   return nearFootForward !== (jumps === 2) ? 0 : 0.5;
 }

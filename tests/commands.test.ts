@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
-import { commandName, completeCommand, previousCommand } from '../src/terminal/commands';
+import { commands, completions, commandName, completeCommand } from '../src/terminal/commands';
+import { suggest } from '../src/terminal/suggest';
 
 test('Tab extends exact command prefixes regardless of casing', () => {
   expect(completeCommand('cat')).toBe('cat featured.md');
@@ -17,10 +18,17 @@ test('empty grep searches still dispatch to the usage hint', () => {
   expect(commandName('cd ~/projects/')).toBe('projects');
 });
 
-test('only palette replay skips help commands without changing history', () => {
-  const history = ['pwd', 'help', 'HELP'];
-  expect(previousCommand(history, true)).toBe('pwd');
-  expect(previousCommand(history, false)).toBe('HELP');
-  expect(previousCommand(['help'], true)).toBeUndefined();
-  expect(history).toEqual(['pwd', 'help', 'HELP']);
+test('the added terminal and file commands use the same completions and aliases', () => {
+  expect(completeCommand('cat t')).toBe('cat terminal.md');
+  expect(completeCommand('caff')).toBe('caffeinate');
+  expect(commandName('cat terminal.md')).toBe('terminal');
+  expect(commandName('files')).toBe('open .');
+});
+
+test('the palette, typo suggestions and completions expose the terminal project once', () => {
+  const names = commands.map(({ name }) => name);
+  expect(names).toContain('cat terminal.md');
+  expect(suggest('cat termianl.md', names)).toBe('cat terminal.md');
+  expect(completions.filter((name) => name === 'cat terminal.md')).toHaveLength(1);
+  expect(commandName('cd terminal')).toBe(commandName('cat terminal.md'));
 });

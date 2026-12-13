@@ -2,10 +2,18 @@ import { Check, Coffee } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useMenuDismiss } from './useMenuDismiss';
 
-export const themes = ['Mocha', 'Matcha', 'Chai'] as const;
+export const themes = ['Water', 'Matcha', 'Chai', 'Mocha'] as const;
 export type Theme = (typeof themes)[number];
 
-export function ThemeSwitcher({ theme, onChange }: { theme: Theme; onChange: (theme: Theme) => void }) {
+export function ThemeSwitcher({
+  theme,
+  drinks,
+  onChange,
+}: {
+  theme: Theme;
+  drinks: readonly Theme[];
+  onChange: (theme: Theme) => void;
+}) {
   const [open, setOpen] = useState(false);
   const picker = useRef<HTMLDivElement>(null);
   const close = useMenuDismiss(picker, open, () => setOpen(false));
@@ -22,7 +30,7 @@ export function ThemeSwitcher({ theme, onChange }: { theme: Theme; onChange: (th
       </button>
       {open && (
         <div className="theme-options" role="group" aria-label="Theme">
-          {themes.map((drink) => (
+          {drinks.map((drink) => (
             <button
               key={drink}
               type="button"
